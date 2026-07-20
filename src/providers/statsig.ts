@@ -1,6 +1,6 @@
-import Statsig, { StatsigUser } from 'statsig-node';
+import Statsig, { type StatsigUser } from 'statsig-node';
 
-import { AreEnabledParams, FeatureContext, FeatureProvider, GetConfigParams, IsEnabledParams } from '../types';
+import type { AreEnabledParams, FeatureContext, FeatureProvider, GetConfigParams, IsEnabledParams } from '../types';
 
 export interface StatsigProviderConfig {
   environment?: string;

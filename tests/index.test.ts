@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { featureManagement, FeatureProvider, mockProvider } from '../src';
+import { type FeatureProvider, featureManagement, mockProvider } from '../src';
 
 describe('featureManagement', () => {
   it('evaluates flags via mock provider', async () => {

@@ -1,4 +1,4 @@
-import { AreEnabledParams, FeatureProvider, GetConfigParams, IsEnabledParams } from '../types';
+import type { AreEnabledParams, FeatureProvider, GetConfigParams, IsEnabledParams } from '../types';
 
 export interface MockProviderConfig {
   configs?: Record<string, any>;
