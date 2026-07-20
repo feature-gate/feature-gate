@@ -16,9 +16,11 @@ describe('featureManagement', () => {
 
   it('returns defaults when provider init fails', async () => {
     const failing: FeatureProvider = {
+      areEnabled: ({ flags }) => Promise.resolve(flags.map(() => false)),
       areEnabledSync: ({ flags }) => flags.map(() => false),
       getConfigSync: <T>({ fallback }: { key: string; fallback: T }) => fallback,
       initialize: () => Promise.reject(new Error('boom')),
+      isEnabled: () => Promise.resolve(true),
       isEnabledSync: () => true,
       shutdown: () => Promise.resolve(),
     };
@@ -30,6 +32,7 @@ describe('featureManagement', () => {
 
   it('returns defaults when provider throws during evaluation', async () => {
     const throwing: FeatureProvider = {
+      areEnabled: () => Promise.reject(new Error('boom')),
       areEnabledSync: () => {
         throw new Error('boom');
       },
@@ -37,6 +40,7 @@ describe('featureManagement', () => {
         throw new Error('boom');
       },
       initialize: () => Promise.resolve(),
+      isEnabled: () => Promise.reject(new Error('boom')),
       isEnabledSync: () => {
         throw new Error('boom');
       },
@@ -51,9 +55,11 @@ describe('featureManagement', () => {
   it('shuts down cleanly', async () => {
     let destroyed = false;
     const provider: FeatureProvider = {
+      areEnabled: ({ flags }) => Promise.resolve(flags.map(() => false)),
       areEnabledSync: ({ flags }) => flags.map(() => false),
       getConfigSync: <T>({ fallback }: { key: string; fallback: T }) => fallback,
       initialize: () => Promise.resolve(),
+      isEnabled: () => Promise.resolve(false),
       isEnabledSync: () => false,
       shutdown: () => {
         destroyed = true;
@@ -74,9 +80,11 @@ describe('featureManagement.areEnabled', () => {
 
   it('returns all false when provider init fails', async () => {
     const failing: FeatureProvider = {
+      areEnabled: ({ flags }) => Promise.resolve(flags.map(() => true)),
       areEnabledSync: ({ flags }) => flags.map(() => true),
       getConfigSync: <T>({ fallback }: { key: string; fallback: T }) => fallback,
       initialize: () => Promise.reject(new Error('boom')),
+      isEnabled: () => Promise.resolve(true),
       isEnabledSync: () => true,
       shutdown: () => Promise.resolve(),
     };
@@ -86,11 +94,13 @@ describe('featureManagement.areEnabled', () => {
 
   it('returns false per flag when provider throws during evaluation', async () => {
     const throwing: FeatureProvider = {
+      areEnabled: () => Promise.reject(new Error('boom')),
       areEnabledSync: () => {
         throw new Error('boom');
       },
       getConfigSync: <T>({ fallback }: { key: string; fallback: T }) => fallback,
       initialize: () => Promise.resolve(),
+      isEnabled: () => Promise.reject(new Error('boom')),
       isEnabledSync: () => {
         throw new Error('boom');
       },
@@ -108,16 +118,25 @@ describe('featureManagement.areEnabled', () => {
   it('passes context to each flag evaluation', async () => {
     let capturedContext: { flags: string[]; userId?: string } | undefined;
     const provider: FeatureProvider = {
-      getConfigSync: <T>({ fallback }: { key: string; fallback: T }) => fallback,
-      initialize: () => Promise.resolve(),
-      isEnabledSync: ({ flag, context }) => {
-        void flag;
-        void context;
-        return true;
+      areEnabled: ({ flags, context }) => {
+        capturedContext = { flags, userId: context?.userId };
+        return Promise.resolve(flags.map(() => true));
       },
       areEnabledSync: ({ flags, context }) => {
         capturedContext = { flags, userId: context?.userId };
         return flags.map(() => true);
+      },
+      getConfigSync: <T>({ fallback }: { key: string; fallback: T }) => fallback,
+      initialize: () => Promise.resolve(),
+      isEnabled: ({ flag, context }) => {
+        void flag;
+        void context;
+        return Promise.resolve(true);
+      },
+      isEnabledSync: ({ flag, context }) => {
+        void flag;
+        void context;
+        return true;
       },
       shutdown: () => Promise.resolve(),
     };
@@ -131,12 +150,12 @@ describe('mockProvider', () => {
   it('defaults to false and undefined when config is empty', () => {
     const p = mockProvider();
     expect(p.isEnabled({ flag: 'flag' })).toBe(false);
-    expect(p.getConfig({ key: 'key', fallback: 'fallback' })).toBe('fallback');
+    expect(p.getConfigSync({ key: 'key', fallback: 'fallback' })).toBe('fallback');
   });
 
   it('overrides flags and configs', () => {
     const p = mockProvider({ flags: { f: true }, configs: { k: { v: 1 } } });
     expect(p.isEnabled({ flag: 'f' })).toBe(true);
-    expect(p.getConfig({ key: 'k', fallback: null })).toEqual({ v: 1 });
+    expect(p.getConfigSync({ key: 'k', fallback: null })).toEqual({ v: 1 });
   });
 });
