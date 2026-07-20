@@ -17,13 +17,13 @@ export interface IsEnabledParams {
   flag: string;
 }
 
-export interface AreEnabledParams {
+export interface AreEnabledSyncParams {
   context?: FeatureContext;
   flags: string[];
 }
 
 export interface FeatureManagementService {
-  areEnabled(params: AreEnabledParams): boolean[];
+  areEnabled(params: AreEnabledSyncParams): boolean[];
   getConfig<T>(params: GetServiceConfigParams<T>): T | undefined;
   isEnabled(params: IsEnabledParams): boolean;
   shutdown(): Promise<void>;
@@ -38,7 +38,7 @@ export interface GetConfigSyncParams<T> {
 export interface FeatureProvider {
   initialize(): Promise<void>;
   isEnabledSync(params: IsEnabledParams): boolean;
-  areEnabledSync(params: AreEnabledParams): boolean[];
+  areEnabledSync(params: AreEnabledSyncParams): boolean[];
   getConfigSync<T>(params: GetConfigSyncParams<T>): T;
   shutdown(): Promise<void>;
 }

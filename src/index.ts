@@ -1,5 +1,5 @@
 import type {
-  AreEnabledParams,
+  AreEnabledSyncParams,
   FeatureManagementService,
   FeatureProvider,
   GetServiceConfigParams,
@@ -10,7 +10,7 @@ export type { MockProviderConfig } from './providers/mock';
 export { mockProvider } from './providers/mock';
 
 export type {
-  AreEnabledParams,
+  AreEnabledSyncParams as AreEnabledParams,
   FeatureContext,
   FeatureManagementService,
   FeatureProvider,
@@ -48,7 +48,7 @@ export const featureManagement = async (provider: FeatureProvider): Promise<Feat
         return false;
       }
     },
-    areEnabled: ({ flags, context }: AreEnabledParams): boolean[] => {
+    areEnabled: ({ flags, context }: AreEnabledSyncParams): boolean[] => {
       if (!ready) return flags.map(() => false);
       try {
         return provider.areEnabledSync({ flags, context });

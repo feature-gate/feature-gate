@@ -1,6 +1,6 @@
 import Statsig, { type StatsigUser } from 'statsig-node';
 
-import type { AreEnabledParams, FeatureContext, FeatureProvider, GetConfigSyncParams, IsEnabledParams } from '../types';
+import type { AreEnabledSyncParams, FeatureContext, FeatureProvider, GetConfigSyncParams, IsEnabledParams } from '../types';
 
 export interface StatsigProviderConfig {
   environment?: string;
@@ -39,7 +39,7 @@ export const statsigProvider = (config: StatsigProviderConfig): FeatureProvider 
         return false;
       }
     },
-    areEnabledSync: ({ flags, context }: AreEnabledParams): boolean[] => {
+    areEnabledSync: ({ flags, context }: AreEnabledSyncParams): boolean[] => {
       const statsigUser = mapContextToStatsigUser(context);
       return flags.map((flag: string) => {
         try {

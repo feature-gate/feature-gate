@@ -1,6 +1,6 @@
 import { Context, Unleash } from 'unleash-client';
 
-import { AreEnabledParams, FeatureContext, FeatureProvider, GetConfigSyncParams, IsEnabledParams } from '../types';
+import { AreEnabledSyncParams, FeatureContext, FeatureProvider, GetConfigSyncParams, IsEnabledParams } from '../types';
 
 export interface UnleashProviderConfig {
   appName: string;
@@ -67,7 +67,7 @@ export const unleashProvider = (config: UnleashProviderConfig): FeatureProvider 
       const unleashContext = mapFeatureContextToUnleashContext(context);
       return client?.isEnabled(flag, unleashContext) ?? false;
     },
-    areEnabledSync: ({ flags, context }: AreEnabledParams): boolean[] => {
+    areEnabledSync: ({ flags, context }: AreEnabledSyncParams): boolean[] => {
       const unleashContext = mapFeatureContextToUnleashContext(context);
 
       return flags.map((flag: string) => client?.isEnabled(flag, unleashContext) ?? false);
