@@ -4,7 +4,6 @@ import type {
   AreEnabledSyncParams,
   FeatureContext,
   FeatureProvider,
-  GetConfigsSyncParams,
   GetConfigSyncParams,
   IsEnabledSyncParams,
 } from '../types';
@@ -47,10 +46,6 @@ export const statsigProvider = (config: StatsigProviderConfig): FeatureProvider 
       const statsigUser = mapContextToStatsigUser(context);
       return (Statsig.getConfig(statsigUser, key).value as T) ?? fallback;
     },
-    getConfigsSync: <T>({ keys, context, fallback }: GetConfigsSyncParams<T>): T[] => {
-      const statsigUser = mapContextToStatsigUser(context);
-      return keys.map((key: string) => (Statsig.getConfig(statsigUser, key).value as T) ?? fallback);
-    },
     isEnabled: async ({ flag, context }: IsEnabledSyncParams): Promise<boolean> => {
       const statsigUser = mapContextToStatsigUser(context);
       return Promise.resolve(Statsig.checkGate(statsigUser, flag));
@@ -66,10 +61,6 @@ export const statsigProvider = (config: StatsigProviderConfig): FeatureProvider 
     getConfig: <T>({ key, context, fallback }: GetConfigSyncParams<T>): Promise<T> => {
       const statsigUser = mapContextToStatsigUser(context);
       return Promise.resolve((Statsig.getConfig(statsigUser, key).value as T) ?? fallback);
-    },
-    getConfigs: <T>({ keys, context, fallback }: GetConfigsSyncParams<T>): Promise<T[]> => {
-      const statsigUser = mapContextToStatsigUser(context);
-      return Promise.resolve(keys.map((key: string) => (Statsig.getConfig(statsigUser, key).value as T) ?? fallback));
     },
     shutdown: (): Promise<void> => {
       Statsig.shutdown();
