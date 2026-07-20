@@ -38,12 +38,19 @@ export interface GetConfigSyncParams<T> {
   context?: FeatureContext;
 }
 
+export interface GetConfigsSyncParams<T> {
+  keys: string[];
+  fallback: T;
+  context?: FeatureContext;
+}
+
 export interface FeatureProvider {
   readonly initialized: boolean;
   initialize(): Promise<void>;
   isEnabledSync(params: IsEnabledSyncParams): boolean;
   areEnabledSync(params: AreEnabledSyncParams): boolean[];
   getConfigSync<T>(params: GetConfigSyncParams<T>): T;
+  getConfigsSync<T>(params: GetConfigsSyncParams<T>): T[];
   isEnabled(params: IsEnabledSyncParams): Promise<boolean>;
   areEnabled(params: AreEnabledSyncParams): Promise<boolean[]>;
   getConfig<T>(params: GetConfigSyncParams<T>): Promise<T>;

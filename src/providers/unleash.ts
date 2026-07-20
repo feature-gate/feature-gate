@@ -4,6 +4,7 @@ import {
   AreEnabledSyncParams,
   FeatureContext,
   FeatureProvider,
+  GetConfigsSyncParams,
   GetConfigSyncParams,
   IsEnabledSyncParams,
 } from '../types';
@@ -82,6 +83,10 @@ export const unleashProvider = (config: UnleashProviderConfig): FeatureProvider 
     },
     getConfigSync: <T>(params: GetConfigSyncParams<T>): T => {
       return resolveConfig(client, params);
+    },
+    getConfigsSync: <T>(params: GetConfigsSyncParams<T>): T[] => {
+      const { keys, context, fallback } = params;
+      return keys.map((key: string) => resolveConfig(client, { key, context, fallback }));
     },
     isEnabled: ({ flag, context }: IsEnabledSyncParams): Promise<boolean> => {
       const unleashContext = mapFeatureContextToUnleashContext(context);
