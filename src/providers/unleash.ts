@@ -28,7 +28,7 @@ export const unleashProvider = (config: UnleashProviderConfig): FeatureProvider 
   let client: Unleash | null = null;
 
   return {
-    initialize: () => {
+    initialize: (): Promise<void> => {
       return new Promise<void>((resolve, reject) => {
         client = new Unleash({
           appName: config.appName,
@@ -51,7 +51,7 @@ export const unleashProvider = (config: UnleashProviderConfig): FeatureProvider 
         });
       });
     },
-    isEnabledSync: ({ flag, context }: IsEnabledSyncParams) => {
+    isEnabledSync: ({ flag, context }: IsEnabledSyncParams): boolean => {
       const unleashContext = mapFeatureContextToUnleashContext(context);
       return client?.isEnabled(flag, unleashContext) ?? false;
     },
@@ -98,7 +98,7 @@ export const unleashProvider = (config: UnleashProviderConfig): FeatureProvider 
 
       return Promise.resolve(fallback);
     },
-    shutdown: () => {
+    shutdown: (): Promise<void> => {
       client?.destroy();
       return Promise.resolve();
     },
