@@ -1,12 +1,59 @@
-export interface FeatureGate {
-  key: string;
-  enabled: boolean;
-}
+import {
+  AreEnabledParams,
+  FeatureManagementService,
+  FeatureProvider,
+  GetServiceConfigParams,
+  IsEnabledParams,
+} from './types';
 
-export function createGate(key: string, enabled = false): FeatureGate {
-  return { key, enabled };
-}
+export type {
+  AreEnabledParams,
+  FeatureContext,
+  FeatureManagementService,
+  FeatureProvider,
+  GetConfigParams,
+  GetServiceConfigParams,
+  IsEnabledParams,
+} from './types';
 
-export function isEnabled(gate: FeatureGate): boolean {
-  return gate.enabled;
-}
+export const featureManagement = async (provider: FeatureProvider): Promise<FeatureManagementService> => {
+  let ready = false;
+
+  try {
+    await provider.initialize();
+    ready = true;
+  } catch (error) {
+    console.error('INITIALIZATION_FAILED', error);
+  }
+
+  return {
+    getConfig: <T>({ key, context, fallback }: GetServiceConfigParams<T>): T | undefined => {
+      if (!ready) return fallback;
+      try {
+        return provider.getConfig({ key, context, fallback: fallback as T });
+      } catch (error) {
+        console.error('CONFIG_RETRIEVAL_FAILED', error, { key });
+        return fallback;
+      }
+    },
+    isEnabled: ({ flag, context }: IsEnabledParams) => {
+      if (!ready) return false;
+      try {
+        return provider.isEnabled({ flag, context });
+      } catch (error) {
+        console.error('FLAG_EVALUATION_FAILED', error, { flag });
+        return false;
+      }
+    },
+    areEnabled: ({ flags, context }: AreEnabledParams): boolean[] => {
+      if (!ready) return flags.map(() => false);
+      try {
+        return provider.areEnabled({ flags, context });
+      } catch (error) {
+        console.error('FLAGS_EVALUATION_FAILED', error, { flags });
+        return flags.map(() => false);
+      }
+    },
+    shutdown: () => provider.shutdown(),
+  };
+};
