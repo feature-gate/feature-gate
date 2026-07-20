@@ -1,6 +1,12 @@
 import { Context, Unleash } from 'unleash-client';
 
-import { AreEnabledSyncParams, FeatureContext, FeatureProvider, GetConfigSyncParams, IsEnabledSyncParams } from '../types';
+import {
+  AreEnabledSyncParams,
+  FeatureContext,
+  FeatureProvider,
+  GetConfigSyncParams,
+  IsEnabledSyncParams,
+} from '../types';
 
 export interface UnleashProviderConfig {
   appName: string;

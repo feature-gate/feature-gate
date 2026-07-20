@@ -1,6 +1,12 @@
 import Statsig, { type StatsigUser } from 'statsig-node';
 
-import type { AreEnabledSyncParams, FeatureContext, FeatureProvider, GetConfigSyncParams, IsEnabledSyncParams } from '../types';
+import type {
+  AreEnabledSyncParams,
+  FeatureContext,
+  FeatureProvider,
+  GetConfigSyncParams,
+  IsEnabledSyncParams,
+} from '../types';
 
 export interface StatsigProviderConfig {
   environment?: string;
