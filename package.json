@@ -28,6 +28,10 @@
     "feature-flags"
   ],
   "license": "MIT",
+  "dependencies": {
+    "statsig-node": "^6.5.1",
+    "unleash-client": "^6.0.0"
+  },
   "devDependencies": {
     "@biomejs/biome": "^2.5.4",
     "@semantic-release/changelog": "^6.0.3",
@@ -40,9 +44,5 @@
     "semantic-release": "^25.0.8",
     "typescript": "^7.0.2",
     "vitest": "^4.1.10"
-  },
-  "dependencies": {
-    "statsig-node": "^6.5.1",
-    "unleash-client": "^6.0.0"
   }
 }
