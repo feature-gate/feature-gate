@@ -51,7 +51,7 @@ export const featureManagement = async (provider: FeatureProvider): Promise<Feat
     areEnabled: ({ flags, context }: AreEnabledParams): boolean[] => {
       if (!ready) return flags.map(() => false);
       try {
-        return provider.areEnabled({ flags, context });
+        return provider.areEnabledSync({ flags, context });
       } catch (error) {
         console.error('FLAGS_EVALUATION_FAILED', error, { flags });
         return flags.map(() => false);

@@ -39,7 +39,7 @@ export const statsigProvider = (config: StatsigProviderConfig): FeatureProvider 
         return false;
       }
     },
-    areEnabled: ({ flags, context }: AreEnabledParams): boolean[] => {
+    areEnabledSync: ({ flags, context }: AreEnabledParams): boolean[] => {
       const statsigUser = mapContextToStatsigUser(context);
       return flags.map((flag: string) => {
         try {

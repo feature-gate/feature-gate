@@ -67,7 +67,7 @@ export const unleashProvider = (config: UnleashProviderConfig): FeatureProvider 
       const unleashContext = mapFeatureContextToUnleashContext(context);
       return client?.isEnabled(flag, unleashContext) ?? false;
     },
-    areEnabled: ({ flags, context }: AreEnabledParams): boolean[] => {
+    areEnabledSync: ({ flags, context }: AreEnabledParams): boolean[] => {
       const unleashContext = mapFeatureContextToUnleashContext(context);
 
       return flags.map((flag: string) => client?.isEnabled(flag, unleashContext) ?? false);

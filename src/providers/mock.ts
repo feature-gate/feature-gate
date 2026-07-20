@@ -16,7 +16,7 @@ export const mockProvider = (config: MockProviderConfig = {}): FeatureProvider =
     isEnabledSync: ({ flag }: IsEnabledParams) => {
       return config.flags?.[flag] ?? false;
     },
-    areEnabled: ({ flags }: AreEnabledParams): boolean[] => {
+    areEnabledSync: ({ flags }: AreEnabledParams): boolean[] => {
       return flags.map((flag) => config.flags?.[flag] ?? false);
     },
     shutdown: () => {
