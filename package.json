@@ -25,7 +25,9 @@
   },
   "keywords": [
     "feature-gate",
-    "feature-flags"
+    "feature-flags",
+    "dynamic-configuration",
+    "feature-management"
   ],
   "license": "MIT",
   "dependencies": {
@@ -37,6 +39,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.4",
+    "@faker-js/faker": "^8.4.1",
     "@semantic-release/changelog": "^6.0.3",
     "@semantic-release/commit-analyzer": "^13.0.1",
     "@semantic-release/git": "^10.0.1",

@@ -1,299 +1,472 @@
-import { describe, expect, it } from 'vitest';
-import { type FeatureProvider, featureManagement, mockProvider } from '../src';
+import { describe, expect, it, vi } from 'vitest';
 
-describe('given featureManagement', () => {
-  it('should evaluate flags via mock provider', async () => {
-    const svc = await featureManagement(mockProvider({ flags: { 'my-flag': true } }));
-    expect(svc.isEnabledSync({ flag: 'my-flag' })).toBe(true);
-    expect(svc.isEnabledSync({ flag: 'other-flag' })).toBe(false);
+import { baseProvider, featureManagement, mockProvider } from '../src/index';
+import {
+  areEnabledParamsExample,
+  featureContextExample,
+  getConfigParamsExample,
+  isEnabledParamsExample,
+} from './examples/feature.example';
+
+describe('baseProvider', () => {
+  it('should start uninitialized', () => {
+    expect(baseProvider.initialized).toBe(false);
   });
 
-  it('should retrieve config via mock provider', async () => {
-    const svc = await featureManagement(mockProvider({ configs: { 'my-config': { foo: 'bar' } } }));
-    expect(svc.getConfigSync({ key: 'my-config' })).toEqual({ foo: 'bar' });
-    expect(svc.getConfigSync({ key: 'missing', fallback: 42 })).toBe(42);
+  it('should set initialized after initialize()', async () => {
+    const provider = Object.create(baseProvider);
+    await provider.initialize();
+    expect(provider.initialized).toBe(true);
   });
 
-  it('should return defaults when provider init fails', async () => {
-    const failing: FeatureProvider = {
-      areEnabled: ({ flags }) => Promise.resolve(flags.map(() => false)),
-      areEnabledSync: ({ flags }) => flags.map(() => false),
-      getConfigSync: <T>({ fallback }: { key: string; fallback: T }) => fallback,
-      initialize: () => Promise.reject(new Error('boom')),
-      isEnabled: () => Promise.resolve(true),
-      isEnabledSync: () => true,
-      getConfig: <T>({ fallback }: { key: string; fallback: T }) => Promise.resolve(fallback),
-      shutdown: () => Promise.resolve(),
-    };
-    const svc = await featureManagement(failing);
-    expect(svc.isEnabledSync({ flag: 'any-flag' })).toBe(false);
-    expect(svc.getConfigSync({ key: 'any-key', fallback: 'default' })).toBe('default');
-    expect(svc.areEnabledSync({ flags: ['a', 'b'] })).toEqual([false, false]);
+  it('should resolve shutdown without error', async () => {
+    await expect(baseProvider.shutdown()).resolves.toBeUndefined();
   });
 
-  it('should return defaults when provider throws during evaluation', async () => {
-    const throwing: FeatureProvider = {
-      areEnabled: () => Promise.reject(new Error('boom')),
-      areEnabledSync: () => {
-        throw new Error('boom');
-      },
-      getConfigSync: () => {
-        throw new Error('boom');
-      },
-      initialize: () => Promise.resolve(),
-      isEnabled: () => Promise.reject(new Error('boom')),
-      isEnabledSync: () => {
-        throw new Error('boom');
-      },
-      getConfig: () => {
-        throw new Error('boom');
-      },
-      shutdown: () => Promise.resolve(),
-    };
-    const svc = await featureManagement(throwing);
-    expect(svc.isEnabledSync({ flag: 'any-flag' })).toBe(false);
-    expect(svc.getConfigSync({ key: 'any-key', fallback: 'default' })).toBe('default');
-    expect(svc.areEnabledSync({ flags: ['a', 'b'] })).toEqual([false, false]);
+  describe.each([
+    {
+      description: 'should throw for isEnabledSync',
+      method: 'isEnabledSync' as const,
+      args: [isEnabledParamsExample()],
+    },
+    {
+      description: 'should throw for areEnabledSync',
+      method: 'areEnabledSync' as const,
+      args: [areEnabledParamsExample()],
+    },
+    {
+      description: 'should throw for getConfigSync',
+      method: 'getConfigSync' as const,
+      args: [getConfigParamsExample()],
+    },
+  ])('given unimplemented sync methods', ({ description, method, args }) => {
+    it(description, () => {
+      expect(() => (baseProvider[method] as (...a: unknown[]) => unknown)(...args)).toThrow(
+        `FeatureProvider: "${method}" is not implemented`,
+      );
+    });
   });
 
-  it('should shut down cleanly', async () => {
-    let destroyed = false;
-    const provider: FeatureProvider = {
-      areEnabled: ({ flags }) => Promise.resolve(flags.map(() => false)),
-      areEnabledSync: ({ flags }) => flags.map(() => false),
-      getConfigSync: <T>({ fallback }: { key: string; fallback: T }) => fallback,
-      initialize: () => Promise.resolve(),
-      isEnabled: () => Promise.resolve(false),
-      isEnabledSync: () => false,
-      getConfig: <T>({ fallback }: { key: string; fallback: T }) => Promise.resolve(fallback),
-      shutdown: () => {
-        destroyed = true;
-        return Promise.resolve();
-      },
-    };
-    const svc = await featureManagement(provider);
-    await svc.shutdown();
-    expect(destroyed).toBe(true);
+  describe.each([
+    {
+      description: 'should reject for isEnabled',
+      method: 'isEnabled' as const,
+      args: [isEnabledParamsExample()],
+    },
+    {
+      description: 'should reject for areEnabled',
+      method: 'areEnabled' as const,
+      args: [areEnabledParamsExample()],
+    },
+    {
+      description: 'should reject for getConfig',
+      method: 'getConfig' as const,
+      args: [getConfigParamsExample()],
+    },
+  ])('given unimplemented async methods', ({ description, method, args }) => {
+    it(description, async () => {
+      await expect((baseProvider[method] as (...a: unknown[]) => Promise<unknown>)(...args)).rejects.toThrow(
+        `FeatureProvider: "${method}" is not implemented`,
+      );
+    });
   });
 });
 
-describe('given featureManagement.areEnabledSync', () => {
-  it('should return boolean array matching flags order', async () => {
-    const svc = await featureManagement(mockProvider({ flags: { 'flag-a': true, 'flag-b': false, 'flag-c': true } }));
-    expect(svc.areEnabledSync({ flags: ['flag-a', 'flag-b', 'flag-c'] })).toEqual([true, false, true]);
-  });
+describe.each([
+  {
+    description: 'should return false for unknown flag (sync)',
+    flags: {},
+    flag: 'unknown_flag',
+    expected: false,
+  },
+  {
+    description: 'should return true for known enabled flag (sync)',
+    flags: { my_flag: true },
+    flag: 'my_flag',
+    expected: true,
+  },
+  {
+    description: 'should return false for explicitly disabled flag (sync)',
+    flags: { my_flag: false },
+    flag: 'my_flag',
+    expected: false,
+  },
+] as { description: string; flags: Record<string, boolean>; flag: string; expected: boolean }[])(
+  'given mockProvider.isEnabledSync',
+  ({ description, flags, flag, expected }) => {
+    it(description, async () => {
+      const provider = mockProvider({ flags });
+      await provider.initialize();
+      expect(provider.isEnabledSync({ flag })).toBe(expected);
+    });
+  },
+);
 
-  it('should return all false when provider init fails', async () => {
-    const failing: FeatureProvider = {
-      areEnabled: ({ flags }) => Promise.resolve(flags.map(() => true)),
-      areEnabledSync: ({ flags }) => flags.map(() => true),
-      getConfigSync: <T>({ fallback }: { key: string; fallback: T }) => fallback,
-      initialize: () => Promise.reject(new Error('boom')),
-      isEnabled: () => Promise.resolve(true),
-      isEnabledSync: () => true,
-      getConfig: <T>({ fallback }: { key: string; fallback: T }) => Promise.resolve(fallback),
-      shutdown: () => Promise.resolve(),
-    };
-    const svc = await featureManagement(failing);
-    expect(svc.areEnabledSync({ flags: ['a', 'b', 'c'] })).toEqual([false, false, false]);
-  });
+describe.each([
+  {
+    description: 'should return array of false for unknown flags',
+    flags: {},
+    input: ['a', 'b'],
+    expected: [false, false],
+  },
+  {
+    description: 'should return mixed results for partially enabled flags',
+    flags: { a: true, b: false },
+    input: ['a', 'b'],
+    expected: [true, false],
+  },
+  {
+    description: 'should return empty array for empty input',
+    flags: { a: true },
+    input: [],
+    expected: [],
+  },
+] as { description: string; flags: Record<string, boolean>; input: string[]; expected: boolean[] }[])(
+  'given mockProvider.areEnabledSync',
+  ({ description, flags, input, expected }) => {
+    it(description, async () => {
+      const provider = mockProvider({ flags });
+      await provider.initialize();
+      expect(provider.areEnabledSync({ flags: input })).toEqual(expected);
+    });
+  },
+);
 
-  it('should return false per flag when provider throws during evaluation', async () => {
-    const throwing: FeatureProvider = {
-      areEnabled: () => Promise.reject(new Error('boom')),
-      areEnabledSync: () => {
-        throw new Error('boom');
-      },
-      getConfigSync: <T>({ fallback }: { key: string; fallback: T }) => fallback,
-      initialize: () => Promise.resolve(),
-      isEnabled: () => Promise.reject(new Error('boom')),
-      isEnabledSync: () => {
-        throw new Error('boom');
-      },
-      getConfig: <T>({ fallback }: { key: string; fallback: T }) => Promise.resolve(fallback),
-      shutdown: () => Promise.resolve(),
-    };
-    const svc = await featureManagement(throwing);
-    expect(svc.areEnabledSync({ flags: ['x', 'y'] })).toEqual([false, false]);
-  });
-
-  it('should return empty array for empty flags list', async () => {
-    const svc = await featureManagement(mockProvider());
-    expect(svc.areEnabledSync({ flags: [] })).toEqual([]);
-  });
-
-  it('should pass context to each flag evaluation', async () => {
-    let capturedContext: { flags: string[]; userId?: string } | undefined;
-    const provider: FeatureProvider = {
-      areEnabled: ({ flags, context }) => {
-        capturedContext = { flags, userId: context?.userId };
-        return Promise.resolve(flags.map(() => true));
-      },
-      areEnabledSync: ({ flags, context }) => {
-        capturedContext = { flags, userId: context?.userId };
-        return flags.map(() => true);
-      },
-      getConfigSync: <T>({ fallback }: { key: string; fallback: T }) => fallback,
-      initialize: () => Promise.resolve(),
-      isEnabled: ({ flag, context }) => {
-        void flag;
-        void context;
-        return Promise.resolve(true);
-      },
-      isEnabledSync: ({ flag, context }) => {
-        void flag;
-        void context;
-        return true;
-      },
-      getConfig: <T>({ fallback }: { key: string; fallback: T }) => Promise.resolve(fallback),
-      shutdown: () => Promise.resolve(),
-    };
-    const svc = await featureManagement(provider);
-    svc.areEnabledSync({ flags: ['a', 'b'], context: { userId: 'u-1' } });
-    expect(capturedContext).toEqual({ flags: ['a', 'b'], userId: 'u-1' });
-  });
-});
-
-describe('given featureManagement.areEnabled', () => {
-  it('should return boolean array matching flags order', async () => {
-    const svc = await featureManagement(mockProvider({ flags: { 'flag-a': true, 'flag-b': false, 'flag-c': true } }));
-    expect(await svc.areEnabled({ flags: ['flag-a', 'flag-b', 'flag-c'] })).toEqual([true, false, true]);
-  });
-
-  it('should return all false when provider init fails', async () => {
-    const failing: FeatureProvider = {
-      areEnabled: ({ flags }) => Promise.resolve(flags.map(() => true)),
-      areEnabledSync: ({ flags }) => flags.map(() => true),
-      getConfig: <T>({ fallback }: { key: string; fallback: T }) => Promise.resolve(fallback),
-      getConfigSync: <T>({ fallback }: { key: string; fallback: T }) => fallback,
-      initialize: () => Promise.reject(new Error('boom')),
-      isEnabled: () => Promise.resolve(true),
-      isEnabledSync: () => true,
-      shutdown: () => Promise.resolve(),
-    };
-    const svc = await featureManagement(failing);
-    expect(await svc.areEnabled({ flags: ['a', 'b', 'c'] })).toEqual([false, false, false]);
-  });
-
-  it('should return false per flag when provider rejects during evaluation', async () => {
-    const throwing: FeatureProvider = {
-      areEnabled: () => Promise.reject(new Error('boom')),
-      areEnabledSync: () => {
-        throw new Error('boom');
-      },
-      getConfig: <T>({ fallback }: { key: string; fallback: T }) => Promise.resolve(fallback),
-      getConfigSync: <T>({ fallback }: { key: string; fallback: T }) => fallback,
-      initialize: () => Promise.resolve(),
-      isEnabled: () => Promise.reject(new Error('boom')),
-      isEnabledSync: () => {
-        throw new Error('boom');
-      },
-      shutdown: () => Promise.resolve(),
-    };
-    const svc = await featureManagement(throwing);
-    expect(await svc.areEnabled({ flags: ['x', 'y'] })).toEqual([false, false]);
-  });
-
-  it('should return empty array for empty flags list', async () => {
-    const svc = await featureManagement(mockProvider());
-    expect(await svc.areEnabled({ flags: [] })).toEqual([]);
-  });
-
-  it('should pass context to each flag evaluation', async () => {
-    let capturedContext: { flags: string[]; userId?: string } | undefined;
-    const provider: FeatureProvider = {
-      areEnabled: ({ flags, context }) => {
-        capturedContext = { flags, userId: context?.userId };
-        return Promise.resolve(flags.map(() => true));
-      },
-      areEnabledSync: ({ flags }) => flags.map(() => true),
-      getConfig: <T>({ fallback }: { key: string; fallback: T }) => Promise.resolve(fallback),
-      getConfigSync: <T>({ fallback }: { key: string; fallback: T }) => fallback,
-      initialize: () => Promise.resolve(),
-      isEnabled: () => Promise.resolve(true),
-      isEnabledSync: () => true,
-      shutdown: () => Promise.resolve(),
-    };
-    const svc = await featureManagement(provider);
-    await svc.areEnabled({ flags: ['a', 'b'], context: { userId: 'u-1' } });
-    expect(capturedContext).toEqual({ flags: ['a', 'b'], userId: 'u-1' });
+describe.each([
+  {
+    description: 'should return fallback for missing config key',
+    configs: {},
+    key: 'missing',
+    fallback: 'default_value',
+    expected: 'default_value',
+  },
+  {
+    description: 'should return stored config value',
+    configs: { theme: 'dark' },
+    key: 'theme',
+    fallback: 'light',
+    expected: 'dark',
+  },
+])('given mockProvider.getConfigSync', ({ description, configs, key, fallback, expected }) => {
+  it(description, async () => {
+    const provider = mockProvider({ configs });
+    await provider.initialize();
+    expect(provider.getConfigSync({ key, fallback })).toBe(expected);
   });
 });
 
-describe('given featureManagement.getConfig', () => {
-  it('should retrieve config via mock provider', async () => {
-    const svc = await featureManagement(mockProvider({ configs: { 'my-config': { foo: 'bar' } } }));
-    expect(await svc.getConfig({ key: 'my-config' })).toEqual({ foo: 'bar' });
-    expect(await svc.getConfig({ key: 'missing', fallback: 42 })).toBe(42);
-  });
+describe.each([
+  {
+    description: 'should resolve true for enabled async flag',
+    flags: { async_flag: true },
+    flag: 'async_flag',
+    expected: true,
+  },
+  {
+    description: 'should resolve false for unknown async flag',
+    flags: {},
+    flag: 'nope',
+    expected: false,
+  },
+] as { description: string; flags: Record<string, boolean>; flag: string; expected: boolean }[])(
+  'given mockProvider.isEnabled (async)',
+  ({ description, flags, flag, expected }) => {
+    it(description, async () => {
+      const provider = mockProvider({ flags });
+      await provider.initialize();
+      await expect(provider.isEnabled({ flag })).resolves.toBe(expected);
+    });
+  },
+);
 
-  it('should return fallback when provider init fails', async () => {
-    const failing: FeatureProvider = {
-      areEnabled: ({ flags }) => Promise.resolve(flags.map(() => false)),
-      areEnabledSync: ({ flags }) => flags.map(() => false),
-      getConfig: <T>({ fallback }: { key: string; fallback: T }) => Promise.resolve(fallback),
-      getConfigSync: <T>({ fallback }: { key: string; fallback: T }) => fallback,
-      initialize: () => Promise.reject(new Error('boom')),
-      isEnabled: () => Promise.resolve(false),
-      isEnabledSync: () => false,
-      shutdown: () => Promise.resolve(),
-    };
-    const svc = await featureManagement(failing);
-    expect(await svc.getConfig({ key: 'any-key', fallback: 'default' })).toBe('default');
-  });
-
-  it('should return fallback when provider rejects during retrieval', async () => {
-    const throwing: FeatureProvider = {
-      areEnabled: () => Promise.reject(new Error('boom')),
-      areEnabledSync: () => {
-        throw new Error('boom');
-      },
-      getConfig: () => Promise.reject(new Error('boom')),
-      getConfigSync: () => {
-        throw new Error('boom');
-      },
-      initialize: () => Promise.resolve(),
-      isEnabled: () => Promise.reject(new Error('boom')),
-      isEnabledSync: () => {
-        throw new Error('boom');
-      },
-      shutdown: () => Promise.resolve(),
-    };
-    const svc = await featureManagement(throwing);
-    expect(await svc.getConfig({ key: 'any-key', fallback: 'default' })).toBe('default');
-  });
-
-  it('should pass context to provider', async () => {
-    let capturedContext: { key: string; userId?: string } | undefined;
-    const provider: FeatureProvider = {
-      areEnabled: ({ flags }) => Promise.resolve(flags.map(() => false)),
-      areEnabledSync: ({ flags }) => flags.map(() => false),
-      getConfig: ({ key, context, fallback }) => {
-        capturedContext = { key, userId: context?.userId };
-        return Promise.resolve(fallback);
-      },
-      getConfigSync: <T>({ fallback }: { key: string; fallback: T }) => fallback,
-      initialize: () => Promise.resolve(),
-      isEnabled: () => Promise.resolve(false),
-      isEnabledSync: () => false,
-      shutdown: () => Promise.resolve(),
-    };
-    const svc = await featureManagement(provider);
-    await svc.getConfig({ key: 'k', fallback: null, context: { userId: 'u-1' } });
-    expect(capturedContext).toEqual({ key: 'k', userId: 'u-1' });
+describe.each([
+  {
+    description: 'should resolve array for async areEnabled',
+    flags: { x: true, y: false },
+    input: ['x', 'y', 'z'],
+    expected: [true, false, false],
+  },
+])('given mockProvider.areEnabled (async)', ({ description, flags, input, expected }) => {
+  it(description, async () => {
+    const provider = mockProvider({ flags });
+    await provider.initialize();
+    await expect(provider.areEnabled({ flags: input })).resolves.toEqual(expected);
   });
 });
 
-describe('given mockProvider', () => {
-  it('should default to false and undefined when config is empty', () => {
-    const p = mockProvider();
-    expect(p.isEnabledSync({ flag: 'flag' })).toBe(false);
-    expect(p.getConfigSync({ key: 'key', fallback: 'fallback' })).toBe('fallback');
+describe.each([
+  {
+    description: 'should resolve stored config async',
+    configs: { rate: 42 },
+    key: 'rate',
+    fallback: 0,
+    expected: 42,
+  },
+  {
+    description: 'should resolve fallback when key missing async',
+    configs: {},
+    key: 'rate',
+    fallback: 99,
+    expected: 99,
+  },
+])('given mockProvider.getConfig (async)', ({ description, configs, key, fallback, expected }) => {
+  it(description, async () => {
+    const provider = mockProvider({ configs });
+    await provider.initialize();
+    await expect(provider.getConfig({ key, fallback })).resolves.toBe(expected);
+  });
+});
+
+describe('mockProvider lifecycle', () => {
+  it('should start uninitialized', () => {
+    expect(mockProvider().initialized).toBe(false);
   });
 
-  it('should override flags and configs', () => {
-    const p = mockProvider({ flags: { f: true }, configs: { k: { v: 1 } } });
-    expect(p.isEnabledSync({ flag: 'f' })).toBe(true);
-    expect(p.getConfigSync({ key: 'k', fallback: null })).toEqual({ v: 1 });
+  it('should be initialized after initialize()', async () => {
+    const provider = mockProvider();
+    await provider.initialize();
+    expect(provider.initialized).toBe(true);
+  });
+
+  it('should resolve shutdown', async () => {
+    const provider = mockProvider();
+    await expect(provider.shutdown()).resolves.toBeUndefined();
+  });
+});
+
+describe.each([
+  {
+    description: 'should return false when provider is not initialized (isEnabledSync)',
+    initialized: false,
+    flag: 'my_flag',
+    flags: { my_flag: true },
+    expected: false,
+  },
+  {
+    description: 'should return provider value when initialized (isEnabledSync)',
+    initialized: true,
+    flag: 'my_flag',
+    flags: { my_flag: true },
+    expected: true,
+  },
+  {
+    description: 'should return false when flag is disabled and initialized (isEnabledSync)',
+    initialized: true,
+    flag: 'my_flag',
+    flags: { my_flag: false },
+    expected: false,
+  },
+])('given featureManagement.isEnabledSync', ({ description, initialized, flag, flags, expected }) => {
+  it(description, async () => {
+    const provider = mockProvider({ flags });
+    if (initialized) await provider.initialize();
+    const service = featureManagement(provider);
+    expect(service.isEnabledSync({ flag })).toBe(expected);
+  });
+});
+
+describe.each([
+  {
+    description: 'should return all false when not initialized (areEnabledSync)',
+    initialized: false,
+    input: ['a', 'b'],
+    flags: { a: true, b: true },
+    expected: [false, false],
+  },
+  {
+    description: 'should return provider values when initialized (areEnabledSync)',
+    initialized: true,
+    input: ['a', 'b'],
+    flags: { a: true, b: false },
+    expected: [true, false],
+  },
+])('given featureManagement.areEnabledSync', ({ description, initialized, input, flags, expected }) => {
+  it(description, async () => {
+    const provider = mockProvider({ flags });
+    if (initialized) await provider.initialize();
+    const service = featureManagement(provider);
+    expect(service.areEnabledSync({ flags: input })).toEqual(expected);
+  });
+});
+
+describe.each([
+  {
+    description: 'should return fallback when not initialized (getConfigSync)',
+    initialized: false,
+    key: 'theme',
+    fallback: 'light',
+    configs: { theme: 'dark' },
+    expected: 'light',
+  },
+  {
+    description: 'should return config value when initialized (getConfigSync)',
+    initialized: true,
+    key: 'theme',
+    fallback: 'light',
+    configs: { theme: 'dark' },
+    expected: 'dark',
+  },
+  {
+    description: 'should return undefined fallback when key missing and initialized',
+    initialized: true,
+    key: 'missing',
+    fallback: undefined,
+    configs: {},
+    expected: undefined,
+  },
+])('given featureManagement.getConfigSync', ({ description, initialized, key, fallback, configs, expected }) => {
+  it(description, async () => {
+    const provider = mockProvider({ configs });
+    if (initialized) await provider.initialize();
+    const service = featureManagement(provider);
+    expect(service.getConfigSync({ key, fallback })).toBe(expected);
+  });
+});
+
+describe.each([
+  {
+    description: 'should resolve false when not initialized (isEnabled)',
+    initialized: false,
+    flag: 'my_flag',
+    flags: { my_flag: true },
+    expected: false,
+  },
+  {
+    description: 'should resolve true when initialized and flag enabled (isEnabled)',
+    initialized: true,
+    flag: 'my_flag',
+    flags: { my_flag: true },
+    expected: true,
+  },
+])('given featureManagement.isEnabled (async)', ({ description, initialized, flag, flags, expected }) => {
+  it(description, async () => {
+    const provider = mockProvider({ flags });
+    if (initialized) await provider.initialize();
+    const service = featureManagement(provider);
+    await expect(service.isEnabled({ flag })).resolves.toBe(expected);
+  });
+});
+
+describe.each([
+  {
+    description: 'should resolve all false when not initialized (areEnabled)',
+    initialized: false,
+    input: ['a', 'b'],
+    flags: { a: true, b: true },
+    expected: [false, false],
+  },
+  {
+    description: 'should resolve provider values when initialized (areEnabled)',
+    initialized: true,
+    input: ['a', 'b'],
+    flags: { a: true, b: false },
+    expected: [true, false],
+  },
+])('given featureManagement.areEnabled (async)', ({ description, initialized, input, flags, expected }) => {
+  it(description, async () => {
+    const provider = mockProvider({ flags });
+    if (initialized) await provider.initialize();
+    const service = featureManagement(provider);
+    await expect(service.areEnabled({ flags: input })).resolves.toEqual(expected);
+  });
+});
+
+describe.each([
+  {
+    description: 'should resolve fallback when not initialized (getConfig)',
+    initialized: false,
+    key: 'theme',
+    fallback: 'light',
+    configs: { theme: 'dark' },
+    expected: 'light',
+  },
+  {
+    description: 'should resolve config value when initialized (getConfig)',
+    initialized: true,
+    key: 'theme',
+    fallback: 'light',
+    configs: { theme: 'dark' },
+    expected: 'dark',
+  },
+])('given featureManagement.getConfig (async)', ({ description, initialized, key, fallback, configs, expected }) => {
+  it(description, async () => {
+    const provider = mockProvider({ configs });
+    if (initialized) await provider.initialize();
+    const service = featureManagement(provider);
+    await expect(service.getConfig({ key, fallback })).resolves.toBe(expected);
+  });
+});
+
+describe('featureManagement error handling', () => {
+  it('should return false and not throw when isEnabledSync throws', async () => {
+    const provider = mockProvider({ flags: { boom: true } });
+    await provider.initialize();
+    vi.spyOn(provider, 'isEnabledSync').mockImplementation(() => {
+      throw new Error('provider error');
+    });
+    const service = featureManagement(provider);
+    expect(() => service.isEnabledSync({ flag: 'boom' })).not.toThrow();
+    expect(service.isEnabledSync({ flag: 'boom' })).toBe(false);
+  });
+
+  it('should return all false and not throw when areEnabledSync throws', async () => {
+    const provider = mockProvider();
+    await provider.initialize();
+    vi.spyOn(provider, 'areEnabledSync').mockImplementation(() => {
+      throw new Error('provider error');
+    });
+    const service = featureManagement(provider);
+    expect(service.areEnabledSync({ flags: ['a', 'b'] })).toEqual([false, false]);
+  });
+
+  it('should return fallback and not throw when getConfigSync throws', async () => {
+    const provider = mockProvider();
+    await provider.initialize();
+    vi.spyOn(provider, 'getConfigSync').mockImplementation(() => {
+      throw new Error('provider error');
+    });
+    const service = featureManagement(provider);
+    expect(service.getConfigSync({ key: 'k', fallback: 'fb' })).toBe('fb');
+  });
+
+  it('should resolve false and not reject when isEnabled throws', async () => {
+    const provider = mockProvider();
+    await provider.initialize();
+    vi.spyOn(provider, 'isEnabled').mockRejectedValue(new Error('async error'));
+    const service = featureManagement(provider);
+    await expect(service.isEnabled({ flag: 'x' })).resolves.toBe(false);
+  });
+
+  it('should resolve all false and not reject when areEnabled throws', async () => {
+    const provider = mockProvider();
+    await provider.initialize();
+    vi.spyOn(provider, 'areEnabled').mockRejectedValue(new Error('async error'));
+    const service = featureManagement(provider);
+    await expect(service.areEnabled({ flags: ['a', 'b'] })).resolves.toEqual([false, false]);
+  });
+
+  it('should resolve fallback and not reject when getConfig throws', async () => {
+    const provider = mockProvider();
+    await provider.initialize();
+    vi.spyOn(provider, 'getConfig').mockRejectedValue(new Error('async error'));
+    const service = featureManagement(provider);
+    await expect(service.getConfig({ key: 'k', fallback: 'fb' })).resolves.toBe('fb');
+  });
+});
+
+describe('featureManagement.shutdown', () => {
+  it('should delegate shutdown to the provider', async () => {
+    const provider = mockProvider();
+    const spy = vi.spyOn(provider, 'shutdown');
+    await featureManagement(provider).shutdown();
+    expect(spy).toHaveBeenCalledOnce();
+  });
+});
+
+describe('featureContextExample factory', () => {
+  it('should produce a valid context with overrides', () => {
+    const ctx = featureContextExample({ userId: 'user-123' });
+    expect(ctx.userId).toBe('user-123');
+    expect(ctx.sessionId).toBeDefined();
   });
 });

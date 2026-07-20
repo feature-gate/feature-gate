@@ -1,6 +1,6 @@
-import { Context, Unleash } from 'unleash-client';
+import { type Context, Unleash } from 'unleash-client';
 
-import {
+import type {
   AreEnabledSyncParams,
   FeatureContext,
   FeatureProvider,
