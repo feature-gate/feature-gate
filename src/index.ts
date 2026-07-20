@@ -30,15 +30,6 @@ export const featureManagement = async (provider: FeatureProvider): Promise<Feat
   }
 
   return {
-    getConfig: <T>({ key, context, fallback }: GetServiceConfigParams<T>): T | undefined => {
-      if (!ready) return fallback;
-      try {
-        return provider.getConfigSync({ key, context, fallback: fallback as T });
-      } catch (error) {
-        console.error('CONFIG_RETRIEVAL_FAILED', error, { key });
-        return fallback;
-      }
-    },
     isEnabled: ({ flag, context }: IsEnabledSyncParams) => {
       if (!ready) return false;
       try {
@@ -55,6 +46,15 @@ export const featureManagement = async (provider: FeatureProvider): Promise<Feat
       } catch (error) {
         console.error('FLAGS_EVALUATION_FAILED', error, { flags });
         return flags.map(() => false);
+      }
+    },
+    getConfig: <T>({ key, context, fallback }: GetServiceConfigParams<T>): T | undefined => {
+      if (!ready) return fallback;
+      try {
+        return provider.getConfigSync({ key, context, fallback: fallback as T });
+      } catch (error) {
+        console.error('CONFIG_RETRIEVAL_FAILED', error, { key });
+        return fallback;
       }
     },
     shutdown: () => provider.shutdown(),
