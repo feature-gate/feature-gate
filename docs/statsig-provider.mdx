@@ -1,0 +1,98 @@
+---
+sidebar_position: 4
+title: Statsig Provider
+sidebar_label: Statsig Provider
+---
+
+## Overview
+
+The Statsig provider integrates [Statsig](https://statsig.com) server-side feature gates and dynamic configs into the `FeatureManagementService` interface.
+
+It wraps the official `statsig-node` SDK. On initialization it calls `Statsig.initialize`. Flag checks use `Statsig.checkGate` and config reads use `Statsig.getConfig`.
+
+## Setup
+
+Install the package and the Statsig peer dependency:
+
+```bash
+npm install @feature-gate/core statsig-node
+```
+
+You need a Statsig **Server Secret Key** from your Statsig project settings.
+
+## Usage Example
+
+```typescript
+import { featureManagement, statsigProvider } from '@feature-gate/core';
+
+const provider = statsigProvider({
+  serverSecret: process.env.STATSIG_SERVER_SECRET!,
+  environment: 'staging', // optional
+});
+
+const service = await featureManagement(provider);
+
+// Check a single flag
+const enabled = await service.isEnabled({
+  flag: 'new-checkout',
+  context: { userId: 'user-123', ip: '1.2.3.4' },
+});
+
+// Read a dynamic config value
+const config = await service.getConfig<{ timeout: number }>({
+  key: 'api-settings',
+  fallback: { timeout: 5000 },
+  context: { userId: 'user-123' },
+});
+
+await service.shutdown();
+```
+
+## Context Mapping
+
+`FeatureContext` fields map to Statsig's `StatsigUser` as follows:
+
+| `FeatureContext` field | `StatsigUser` field |
+|------------------------|---------------------|
+| `userId` | `userID` |
+| `ip` | `ip` |
+| `sessionId` | `customIDs.sessionId` |
+| `properties` | `custom` |
+
+The `environment` field on `FeatureContext` is not forwarded to Statsig — use `StatsigProviderConfig.environment` to set the Statsig environment tier instead.
+
+## API Reference
+
+### `statsigProvider(config)`
+
+Returns a `FeatureProvider` backed by Statsig.
+
+```typescript
+import { statsigProvider } from '@feature-gate/core';
+
+const provider = statsigProvider(config: StatsigProviderConfig);
+```
+
+### `StatsigProviderConfig`
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `serverSecret` | `string` | **Yes** | Statsig Server Secret Key. |
+| `environment` | `string` | No | Statsig environment tier (e.g. `'staging'`, `'production'`). |
+
+### Behavior
+
+| Method | Behavior |
+|--------|----------|
+| `initialize()` | Calls `Statsig.initialize` with your secret and environment. Rejects on failure. |
+| `isEnabledSync({ flag, context })` | Returns `Statsig.checkGate(user, flag)`. |
+| `areEnabledSync({ flags, context })` | Calls `checkGate` for each flag, returns a boolean array. |
+| `getConfigSync({ key, fallback, context })` | Returns `Statsig.getConfig(user, key).value ?? fallback`. |
+| `isEnabled(...)` | Async wrapper. |
+| `areEnabled(...)` | Async wrapper. |
+| `getConfig(...)` | Async wrapper. |
+| `shutdown()` | Calls `Statsig.shutdown()`. |
+
+:::note
+Sync methods rely on data already fetched during `initialize`. For fresh evaluations, prefer the async variants.
+:::

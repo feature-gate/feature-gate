@@ -1,0 +1,111 @@
+---
+sidebar_position: 5
+title: Unleash Provider
+sidebar_label: Unleash Provider
+---
+
+## Overview
+
+The Unleash provider connects to a self-hosted or cloud [Unleash](https://www.getunleash.io) instance. It wraps the official `unleash-client` Node.js SDK.
+
+On initialization, the provider creates an `Unleash` client instance and waits for the `ready` event before resolving (30-second timeout). Feature toggles are evaluated locally against the last-fetched rule set, with a configurable refresh interval.
+
+## Setup
+
+Install the package and the Unleash peer dependency:
+
+```bash
+npm install @feature-gate/core unleash-client
+```
+
+You need an Unleash **server URL** and a **client token** with at least read access to the target environment.
+
+## Usage Example
+
+```typescript
+import { featureManagement, unleashProvider } from '@feature-gate/core';
+
+const provider = unleashProvider({
+  url: 'https://unleash.example.com/api',
+  token: process.env.UNLEASH_TOKEN!,
+  appName: 'my-service',
+  environment: 'production', // optional, defaults to Unleash default
+  refreshInterval: 30,       // optional, seconds between rule refreshes (default: 15)
+});
+
+const service = await featureManagement(provider);
+
+// Check a flag
+const enabled = service.isEnabledSync({
+  flag: 'new-checkout',
+  context: { userId: 'user-123', sessionId: 'sess-abc' },
+});
+
+// Read a variant config
+const config = service.getConfigSync<string>({
+  key: 'banner-text',
+  fallback: 'Hello!',
+  context: { userId: 'user-123' },
+});
+
+await service.shutdown();
+```
+
+## Context Mapping
+
+`FeatureContext` fields map to Unleash's `Context` as follows:
+
+| `FeatureContext` field | Unleash `Context` field |
+|------------------------|-------------------------|
+| `userId` | `userId` |
+| `sessionId` | `sessionId` |
+| `ip` | `remoteAddress` |
+| `environment` | `environment` |
+| `properties` | `properties` |
+
+## Config Variant Resolution
+
+Unleash returns config values as **variants**. The provider resolves the variant payload to a typed value based on the payload type:
+
+| Variant payload type | Resolution |
+|----------------------|------------|
+| `json` | `JSON.parse(payload.value)` |
+| `string` | `String(payload.value)` |
+| `csv` | `String(payload.value)` |
+| `number` | `Number(payload.value)` |
+| anything else / disabled | `fallback` |
+
+## API Reference
+
+### `unleashProvider(config)`
+
+Returns a `FeatureProvider` backed by Unleash.
+
+```typescript
+import { unleashProvider } from '@feature-gate/core';
+
+const provider = unleashProvider(config: UnleashProviderConfig);
+```
+
+### `UnleashProviderConfig`
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `url` | `string` | **Yes** | Unleash API base URL (e.g. `https://unleash.example.com/api`). |
+| `token` | `string` | **Yes** | Unleash client token. |
+| `appName` | `string` | **Yes** | Application name sent to Unleash for metrics. |
+| `environment` | `string` | No | Unleash environment to evaluate flags against. |
+| `refreshInterval` | `number` | No | Seconds between rule refreshes. Defaults to `15`. |
+
+### Behavior
+
+| Method | Behavior |
+|--------|----------|
+| `initialize()` | Creates the Unleash client and waits for `ready` (30s timeout). |
+| `isEnabledSync({ flag, context })` | Returns `client.isEnabled(flag, unleashContext)`. |
+| `areEnabledSync({ flags, context })` | Calls `isEnabled` for each flag, returns a boolean array. |
+| `getConfigSync({ key, fallback, context })` | Resolves the variant for `key`, returns typed value or `fallback`. |
+| `isEnabled(...)` | Async wrapper. |
+| `areEnabled(...)` | Async wrapper. |
+| `getConfig(...)` | Async wrapper. |
+| `shutdown()` | Calls `client.destroy()`. |

@@ -1,0 +1,91 @@
+---
+sidebar_position: 1
+title: Overview
+sidebar_label: Overview
+---
+
+## Overview
+
+`@feature-gate/core` is a TypeScript library that provides a unified interface for evaluating feature flags and reading remote configuration values. It works with multiple backend providers and exposes both synchronous and asynchronous methods.
+
+The library is designed around two interfaces:
+
+- **`FeatureProvider`** — the adapter you plug in (Statsig, Unleash, Mock, or your own).
+- **`FeatureManagementService`** — the stable API your application code calls. Created by passing a provider to `featureManagement()`.
+
+All provider errors are caught internally. A failed flag check returns `false`; a failed config read returns `undefined` (or your `fallback`). Your application never crashes because a feature flag call threw.
+
+## Installation
+
+```bash
+npm install @feature-gate/core
+```
+
+Each provider also requires its own peer dependency:
+
+| Provider | Peer dependency |
+|----------|-----------------|
+| Statsig | `statsig-node` |
+| Unleash | `unleash-client` |
+| Mock | *(none)* |
+
+## Quick Start
+
+```typescript
+import { featureManagement, statsigProvider } from '@feature-gate/core';
+
+const service = await featureManagement(
+  statsigProvider({ serverSecret: process.env.STATSIG_SERVER_SECRET! })
+);
+
+if (await service.isEnabled({ flag: 'new-checkout' })) {
+  // show new checkout
+}
+
+await service.shutdown();
+```
+
+## Core Concepts
+
+### `featureManagement(provider)`
+
+Initializes the given provider and returns a `FeatureManagementService`.
+
+```typescript
+const service = await featureManagement(provider);
+```
+
+This is the only entry point. You call it once at startup and pass `service` wherever flags need to be checked.
+
+### `FeatureContext`
+
+Optional context you can attach to any flag or config call. Providers use it to personalize evaluations.
+
+```typescript
+interface FeatureContext {
+  userId?: string;
+  sessionId?: string;
+  ip?: string;
+  environment?: string;
+  properties?: Record<string, string>;
+}
+```
+
+### Sync vs Async
+
+Every method has both a sync and an async variant:
+
+| Sync | Async |
+|------|-------|
+| `isEnabledSync` | `isEnabled` |
+| `areEnabledSync` | `areEnabled` |
+| `getConfigSync` | `getConfig` |
+
+Sync methods use data already cached from the last fetch. Use the async variants when you need the freshest possible evaluation. Both variants are safe to call — errors return fallback values and are logged internally.
+
+## Available Providers
+
+- [Mock Provider](./mock-provider) — in-memory, for tests and local development.
+- [Statsig Provider](./statsig-provider) — Statsig feature gates and dynamic configs.
+- [Unleash Provider](./unleash-provider) — self-hosted or cloud Unleash toggles and variants.
+- [Custom Provider](./custom-provider) — implement your own with the `FeatureProvider` interface.

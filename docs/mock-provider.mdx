@@ -1,0 +1,80 @@
+---
+sidebar_position: 3
+title: Mock Provider
+sidebar_label: Mock Provider
+---
+
+## Overview
+
+The mock provider is an in-memory implementation of `FeatureProvider`. It is designed for testing and local development — no external service is required.
+
+All flag evaluations and config lookups are resolved from plain objects you pass at construction time. Every operation is synchronous under the hood, wrapped in `Promise.resolve` for interface compatibility.
+
+## Setup
+
+```bash
+npm install @feature-gate/core
+```
+
+No additional dependencies are needed. The mock provider is bundled with the package.
+
+## Usage Example
+
+```typescript
+import { featureManagement, mockProvider } from '@feature-gate/core';
+
+const provider = mockProvider({
+  flags: {
+    'new-checkout': true,
+    'dark-mode': false,
+  },
+  configs: {
+    'price-rounding': 2,
+    'banner-text': 'Welcome back!',
+  },
+});
+
+const service = await featureManagement(provider);
+
+const enabled = service.isEnabledSync({ flag: 'new-checkout' });
+// → true
+
+const price = service.getConfigSync({ key: 'price-rounding', fallback: 0 });
+// → 2
+```
+
+## API Reference
+
+### `mockProvider(config?)`
+
+Returns a `FeatureProvider` backed by in-memory maps.
+
+```typescript
+import { mockProvider, MockProviderConfig } from '@feature-gate/core';
+
+const provider = mockProvider(config?: MockProviderConfig);
+```
+
+### `MockProviderConfig`
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `flags` | `Record<string, boolean>` | No | Map of flag names to their boolean values. |
+| `configs` | `Record<string, unknown>` | No | Map of config keys to their values. |
+
+Both fields default to empty objects when omitted.
+
+### Behavior
+
+| Method | Returns |
+|--------|---------|
+| `initialize()` | Resolves immediately (no-op). |
+| `isEnabledSync({ flag })` | Returns `flags[flag] ?? false`. |
+| `areEnabledSync({ flags })` | Returns a boolean array, one entry per flag. |
+| `getConfigSync({ key, fallback })` | Returns `configs[key] ?? fallback`. |
+| `isEnabled(...)` | Async wrapper around `isEnabledSync`. |
+| `areEnabled(...)` | Async wrapper around `areEnabledSync`. |
+| `getConfig(...)` | Async wrapper around `getConfigSync`. |
+| `shutdown()` | Resolves immediately (no-op). |
+
+Missing flags resolve to `false`. Missing configs resolve to the provided `fallback`.
