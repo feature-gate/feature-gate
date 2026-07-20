@@ -27,6 +27,7 @@ export interface FeatureManagementService {
   areEnabledSync(params: AreEnabledSyncParams): boolean[];
   getConfigSync<T>(params: GetServiceConfigSyncParams<T>): T | undefined;
   isEnabled(params: IsEnabledSyncParams): Promise<boolean>;
+  areEnabled(params: AreEnabledSyncParams): Promise<boolean[]>;
   shutdown(): Promise<void>;
 }
 

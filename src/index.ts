@@ -70,6 +70,15 @@ export const featureManagement = async (provider: FeatureProvider): Promise<Feat
         return Promise.resolve(false);
       }
     },
+    areEnabled: async ({ flags, context }: AreEnabledSyncParams): Promise<boolean[]> => {
+      if (!ready) return Promise.resolve(flags.map(() => false));
+      try {
+        return await provider.areEnabled({ flags, context });
+      } catch (error) {
+        log.error({ error, flags }, 'FLAGS_EVALUATION_FAILED');
+        return Promise.resolve(flags.map(() => false));
+      }
+    },
     shutdown: () => provider.shutdown(),
   };
 };
