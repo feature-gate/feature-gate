@@ -78,6 +78,10 @@ export const unleashProvider = (config: UnleashProviderConfig): FeatureProvider 
 
       return flags.map((flag: string) => client?.isEnabled(flag, unleashContext) ?? false);
     },
+    isEnabled: ({ flag, context }: IsEnabledSyncParams): Promise<boolean> => {
+      const unleashContext = mapFeatureContextToUnleashContext(context);
+      return Promise.resolve(client?.isEnabled(flag, unleashContext) ?? false);
+    },
     shutdown: () => {
       client?.destroy();
       return Promise.resolve();

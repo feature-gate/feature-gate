@@ -55,6 +55,14 @@ export const statsigProvider = (config: StatsigProviderConfig): FeatureProvider 
         }
       });
     },
+    isEnabled: async ({ flag, context }: IsEnabledSyncParams) => {
+      try {
+        const statsigUser = mapContextToStatsigUser(context);
+        return Promise.resolve(Statsig.checkGate(statsigUser, flag));
+      } catch {
+        return Promise.resolve(false);
+      }
+    },
     shutdown: () => {
       Statsig.shutdown();
       return Promise.resolve();
