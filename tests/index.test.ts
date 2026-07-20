@@ -1,20 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { type FeatureProvider, featureManagement, mockProvider } from '../src';
 
-describe('featureManagement', () => {
-  it('evaluates flags via mock provider', async () => {
+describe('given featureManagement', () => {
+  it('should evaluate flags via mock provider', async () => {
     const svc = await featureManagement(mockProvider({ flags: { 'my-flag': true } }));
     expect(svc.isEnabledSync({ flag: 'my-flag' })).toBe(true);
     expect(svc.isEnabledSync({ flag: 'other-flag' })).toBe(false);
   });
 
-  it('retrieves config via mock provider', async () => {
+  it('should retrieve config via mock provider', async () => {
     const svc = await featureManagement(mockProvider({ configs: { 'my-config': { foo: 'bar' } } }));
     expect(svc.getConfigSync({ key: 'my-config' })).toEqual({ foo: 'bar' });
     expect(svc.getConfigSync({ key: 'missing', fallback: 42 })).toBe(42);
   });
 
-  it('returns defaults when provider init fails', async () => {
+  it('should return defaults when provider init fails', async () => {
     const failing: FeatureProvider = {
       areEnabled: ({ flags }) => Promise.resolve(flags.map(() => false)),
       areEnabledSync: ({ flags }) => flags.map(() => false),
@@ -30,7 +30,7 @@ describe('featureManagement', () => {
     expect(svc.areEnabledSync({ flags: ['a', 'b'] })).toEqual([false, false]);
   });
 
-  it('returns defaults when provider throws during evaluation', async () => {
+  it('should return defaults when provider throws during evaluation', async () => {
     const throwing: FeatureProvider = {
       areEnabled: () => Promise.reject(new Error('boom')),
       areEnabledSync: () => {
@@ -52,7 +52,7 @@ describe('featureManagement', () => {
     expect(svc.areEnabledSync({ flags: ['a', 'b'] })).toEqual([false, false]);
   });
 
-  it('shuts down cleanly', async () => {
+  it('should shut down cleanly', async () => {
     let destroyed = false;
     const provider: FeatureProvider = {
       areEnabled: ({ flags }) => Promise.resolve(flags.map(() => false)),
@@ -72,13 +72,13 @@ describe('featureManagement', () => {
   });
 });
 
-describe('featureManagement.areEnabled', () => {
-  it('returns boolean array matching flags order', async () => {
+describe('given featureManagement.areEnabled', () => {
+  it('should return boolean array matching flags order', async () => {
     const svc = await featureManagement(mockProvider({ flags: { 'flag-a': true, 'flag-b': false, 'flag-c': true } }));
     expect(svc.areEnabledSync({ flags: ['flag-a', 'flag-b', 'flag-c'] })).toEqual([true, false, true]);
   });
 
-  it('returns all false when provider init fails', async () => {
+  it('should return all false when provider init fails', async () => {
     const failing: FeatureProvider = {
       areEnabled: ({ flags }) => Promise.resolve(flags.map(() => true)),
       areEnabledSync: ({ flags }) => flags.map(() => true),
@@ -92,7 +92,7 @@ describe('featureManagement.areEnabled', () => {
     expect(svc.areEnabledSync({ flags: ['a', 'b', 'c'] })).toEqual([false, false, false]);
   });
 
-  it('returns false per flag when provider throws during evaluation', async () => {
+  it('should return false per flag when provider throws during evaluation', async () => {
     const throwing: FeatureProvider = {
       areEnabled: () => Promise.reject(new Error('boom')),
       areEnabledSync: () => {
@@ -110,12 +110,12 @@ describe('featureManagement.areEnabled', () => {
     expect(svc.areEnabledSync({ flags: ['x', 'y'] })).toEqual([false, false]);
   });
 
-  it('returns empty array for empty flags list', async () => {
+  it('should return empty array for empty flags list', async () => {
     const svc = await featureManagement(mockProvider());
     expect(svc.areEnabledSync({ flags: [] })).toEqual([]);
   });
 
-  it('passes context to each flag evaluation', async () => {
+  it('should pass context to each flag evaluation', async () => {
     let capturedContext: { flags: string[]; userId?: string } | undefined;
     const provider: FeatureProvider = {
       areEnabled: ({ flags, context }) => {
@@ -146,14 +146,14 @@ describe('featureManagement.areEnabled', () => {
   });
 });
 
-describe('mockProvider', () => {
-  it('defaults to false and undefined when config is empty', () => {
+describe('given mockProvider', () => {
+  it('should default to false and undefined when config is empty', () => {
     const p = mockProvider();
     expect(p.isEnabled({ flag: 'flag' })).toBe(false);
     expect(p.getConfigSync({ key: 'key', fallback: 'fallback' })).toBe('fallback');
   });
 
-  it('overrides flags and configs', () => {
+  it('should override flags and configs', () => {
     const p = mockProvider({ flags: { f: true }, configs: { k: { v: 1 } } });
     expect(p.isEnabled({ flag: 'f' })).toBe(true);
     expect(p.getConfigSync({ key: 'k', fallback: null })).toEqual({ v: 1 });
