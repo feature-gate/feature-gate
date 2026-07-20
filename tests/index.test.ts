@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import { featureManagement, FeatureProvider, mockProvider } from '../src';
 
 describe('featureManagement', () => {
