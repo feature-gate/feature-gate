@@ -1,4 +1,4 @@
-import type { AreEnabledSyncParams, FeatureProvider, GetConfigSyncParams, IsEnabledParams } from '../types';
+import type { AreEnabledSyncParams, FeatureProvider, GetConfigSyncParams, IsEnabledSyncParams } from '../types';
 
 export interface MockProviderConfig {
   configs?: Record<string, unknown>;
@@ -13,7 +13,7 @@ export const mockProvider = (config: MockProviderConfig = {}): FeatureProvider =
     initialize: () => {
       return Promise.resolve();
     },
-    isEnabledSync: ({ flag }: IsEnabledParams) => {
+    isEnabledSync: ({ flag }: IsEnabledSyncParams) => {
       return config.flags?.[flag] ?? false;
     },
     areEnabledSync: ({ flags }: AreEnabledSyncParams): boolean[] => {

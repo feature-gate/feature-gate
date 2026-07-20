@@ -3,7 +3,7 @@ import type {
   FeatureManagementService,
   FeatureProvider,
   GetServiceConfigParams,
-  IsEnabledParams,
+  IsEnabledSyncParams,
 } from './types';
 
 export type { MockProviderConfig } from './providers/mock';
@@ -16,7 +16,7 @@ export type {
   FeatureProvider,
   GetConfigSyncParams as GetConfigParams,
   GetServiceConfigParams,
-  IsEnabledParams,
+  IsEnabledSyncParams as IsEnabledParams,
 } from './types';
 
 export const featureManagement = async (provider: FeatureProvider): Promise<FeatureManagementService> => {
@@ -39,7 +39,7 @@ export const featureManagement = async (provider: FeatureProvider): Promise<Feat
         return fallback;
       }
     },
-    isEnabled: ({ flag, context }: IsEnabledParams) => {
+    isEnabled: ({ flag, context }: IsEnabledSyncParams) => {
       if (!ready) return false;
       try {
         return provider.isEnabledSync({ flag, context });

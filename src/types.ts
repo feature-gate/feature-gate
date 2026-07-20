@@ -12,7 +12,7 @@ export interface GetServiceConfigParams<T> {
   key: string;
 }
 
-export interface IsEnabledParams {
+export interface IsEnabledSyncParams {
   context?: FeatureContext;
   flag: string;
 }
@@ -25,7 +25,7 @@ export interface AreEnabledSyncParams {
 export interface FeatureManagementService {
   areEnabled(params: AreEnabledSyncParams): boolean[];
   getConfig<T>(params: GetServiceConfigParams<T>): T | undefined;
-  isEnabled(params: IsEnabledParams): boolean;
+  isEnabled(params: IsEnabledSyncParams): boolean;
   shutdown(): Promise<void>;
 }
 
@@ -37,7 +37,7 @@ export interface GetConfigSyncParams<T> {
 
 export interface FeatureProvider {
   initialize(): Promise<void>;
-  isEnabledSync(params: IsEnabledParams): boolean;
+  isEnabledSync(params: IsEnabledSyncParams): boolean;
   areEnabledSync(params: AreEnabledSyncParams): boolean[];
   getConfigSync<T>(params: GetConfigSyncParams<T>): T;
   shutdown(): Promise<void>;
