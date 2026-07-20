@@ -1,3 +1,5 @@
+import pino from 'pino';
+
 import type {
   AreEnabledSyncParams,
   FeatureManagementService,
@@ -19,6 +21,8 @@ export type {
   IsEnabledSyncParams as IsEnabledParams,
 } from './types';
 
+const log = pino({ level: 'error' });
+
 export const featureManagement = async (provider: FeatureProvider): Promise<FeatureManagementService> => {
   let ready = false;
 
@@ -26,7 +30,7 @@ export const featureManagement = async (provider: FeatureProvider): Promise<Feat
     await provider.initialize();
     ready = true;
   } catch (error) {
-    console.error('INITIALIZATION_FAILED', error);
+    log.error({ error }, 'INITIALIZATION_FAILED');
   }
 
   return {
@@ -35,7 +39,7 @@ export const featureManagement = async (provider: FeatureProvider): Promise<Feat
       try {
         return provider.isEnabledSync({ flag, context });
       } catch (error) {
-        console.error('FLAG_EVALUATION_FAILED', error, { flag });
+        log.error({ error, flag }, 'FLAG_EVALUATION_FAILED');
         return false;
       }
     },
@@ -44,7 +48,7 @@ export const featureManagement = async (provider: FeatureProvider): Promise<Feat
       try {
         return provider.areEnabledSync({ flags, context });
       } catch (error) {
-        console.error('FLAGS_EVALUATION_FAILED', error, { flags });
+        log.error({ error, flags }, 'FLAGS_EVALUATION_FAILED');
         return flags.map(() => false);
       }
     },
@@ -53,7 +57,7 @@ export const featureManagement = async (provider: FeatureProvider): Promise<Feat
       try {
         return provider.getConfigSync({ key, context, fallback: fallback as T });
       } catch (error) {
-        console.error('CONFIG_RETRIEVAL_FAILED', error, { key });
+        log.error({ error, key }, 'CONFIG_RETRIEVAL_FAILED');
         return fallback;
       }
     },
@@ -62,7 +66,7 @@ export const featureManagement = async (provider: FeatureProvider): Promise<Feat
       try {
         return await provider.isEnabled({ flag, context });
       } catch (error) {
-        console.error('FLAG_EVALUATION_FAILED', error, { flag });
+        log.error({ error, flag }, 'FLAG_EVALUATION_FAILED');
         return Promise.resolve(false);
       }
     },
