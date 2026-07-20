@@ -33,7 +33,9 @@ const provider = unleashProvider({
   refreshInterval: 30,       // optional, seconds between rule refreshes (default: 15)
 });
 
-const service = await featureManagement(provider);
+await provider.initialize();
+
+const service = featureManagement(provider);
 
 // Check a flag
 const enabled = service.isEnabledSync({
@@ -99,9 +101,10 @@ const provider = unleashProvider(config: UnleashProviderConfig);
 
 ### Behavior
 
-| Method | Behavior |
-|--------|----------|
-| `initialize()` | Creates the Unleash client and waits for `ready` (30s timeout). |
+| Method / Property | Behavior |
+|-------------------|----------|
+| `initialized` | `false` before `initialize()`, `true` once the Unleash `ready` event fires. |
+| `initialize()` | Creates the Unleash client and waits for `ready` (30s timeout). Sets `initialized = true`. |
 | `isEnabledSync({ flag, context })` | Returns `client.isEnabled(flag, unleashContext)`. |
 | `areEnabledSync({ flags, context })` | Calls `isEnabled` for each flag, returns a boolean array. |
 | `getConfigSync({ key, fallback, context })` | Resolves the variant for `key`, returns typed value or `fallback`. |

@@ -34,7 +34,9 @@ const provider = mockProvider({
   },
 });
 
-const service = await featureManagement(provider);
+await provider.initialize();
+
+const service = featureManagement(provider);
 
 const enabled = service.isEnabledSync({ flag: 'new-checkout' });
 // → true
@@ -66,9 +68,10 @@ Both fields default to empty objects when omitted.
 
 ### Behavior
 
-| Method | Returns |
-|--------|---------|
-| `initialize()` | Resolves immediately (no-op). |
+| Method / Property | Returns |
+|-------------------|---------|
+| `initialized` | `false` before `initialize()`, `true` after. |
+| `initialize()` | Sets `initialized = true`. Resolves immediately (no-op otherwise). |
 | `isEnabledSync({ flag })` | Returns `flags[flag] ?? false`. |
 | `areEnabledSync({ flags })` | Returns a boolean array, one entry per flag. |
 | `getConfigSync({ key, fallback })` | Returns `configs[key] ?? fallback`. |

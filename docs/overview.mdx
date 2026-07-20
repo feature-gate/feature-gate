@@ -34,9 +34,11 @@ Each provider also requires its own peer dependency:
 ```typescript
 import { featureManagement, statsigProvider } from '@feature-gate/core';
 
-const service = await featureManagement(
-  statsigProvider({ serverSecret: process.env.STATSIG_SERVER_SECRET! })
-);
+const provider = statsigProvider({ serverSecret: process.env.STATSIG_SERVER_SECRET! });
+
+await provider.initialize();
+
+const service = featureManagement(provider);
 
 if (await service.isEnabled({ flag: 'new-checkout' })) {
   // show new checkout
@@ -49,13 +51,14 @@ await service.shutdown();
 
 ### `featureManagement(provider)`
 
-Initializes the given provider and returns a `FeatureManagementService`.
+Creates a `FeatureManagementService` from an already-initialized provider. It is synchronous — call `provider.initialize()` first.
 
 ```typescript
-const service = await featureManagement(provider);
+await provider.initialize();
+const service = featureManagement(provider);
 ```
 
-This is the only entry point. You call it once at startup and pass `service` wherever flags need to be checked.
+If the provider was not initialized, all service calls return safe fallbacks (`false`, `undefined`, `[]`). You call `featureManagement` once at startup and pass `service` wherever flags need to be checked.
 
 ### `FeatureContext`
 
