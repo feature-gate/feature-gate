@@ -21,7 +21,7 @@ export const statsigProvider = (config: StatsigProviderConfig): FeatureProvider 
     getConfig: <T>({ key, context, fallback }: GetConfigParams<T>): T => {
       try {
         const statsigUser = mapContextToStatsigUser(context);
-        return (Statsig.getConfigSync(statsigUser, key).value as T) ?? fallback;
+        return (Statsig.getConfig(statsigUser, key).value as T) ?? fallback;
       } catch {
         return fallback;
       }
@@ -34,7 +34,7 @@ export const statsigProvider = (config: StatsigProviderConfig): FeatureProvider 
     isEnabled: ({ flag, context }: IsEnabledParams) => {
       try {
         const statsigUser = mapContextToStatsigUser(context);
-        return Statsig.checkGateSync(statsigUser, flag);
+        return Statsig.checkGate(statsigUser, flag);
       } catch {
         return false;
       }
@@ -43,7 +43,7 @@ export const statsigProvider = (config: StatsigProviderConfig): FeatureProvider 
       const statsigUser = mapContextToStatsigUser(context);
       return flags.map((flag: string) => {
         try {
-          return Statsig.checkGateSync(statsigUser, flag);
+          return Statsig.checkGate(statsigUser, flag);
         } catch {
           return false;
         }
