@@ -9,6 +9,9 @@ A TypeScript library that gives you a single, consistent API to evaluate feature
 ## Install
 
 ```bash
+# bun
+bun add @feature-gate/core
+
 # npm
 npm install @feature-gate/core
 
@@ -17,9 +20,6 @@ pnpm add @feature-gate/core
 
 # yarn
 yarn add @feature-gate/core
-
-# bun
-bun add @feature-gate/core
 
 # deno
 deno add npm:@feature-gate/core
@@ -51,6 +51,7 @@ const provider = statsigProvider({
   environment: 'staging',
 });
 
+// initialize() is called automatically — the service is ready when this resolves
 const service = await featureManagement(provider);
 
 const enabled = await service.isEnabled({
@@ -60,8 +61,8 @@ const enabled = await service.isEnabled({
 
 const config = await service.getConfig<{ timeout: number }>({
   key: 'api-settings',
-  fallback: { timeout: 5000 },
   context: { userId: 'user-123' },
+  fallback: { timeout: 5000 },
 });
 
 await service.shutdown();
