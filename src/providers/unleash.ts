@@ -99,6 +99,10 @@ export const unleashProvider = (config: UnleashProviderConfig): FeatureProvider 
     getConfig: <T>(params: GetConfigSyncParams<T>): Promise<T> => {
       return Promise.resolve(resolveConfig(client, params));
     },
+    getConfigs: <T>(params: GetConfigsSyncParams<T>): Promise<T[]> => {
+      const { keys, context, fallback } = params;
+      return Promise.resolve(keys.map((key: string) => resolveConfig(client, { key, context, fallback })));
+    },
     shutdown: (): Promise<void> => {
       client?.destroy();
       return Promise.resolve();

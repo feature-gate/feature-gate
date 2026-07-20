@@ -67,6 +67,10 @@ export const statsigProvider = (config: StatsigProviderConfig): FeatureProvider 
       const statsigUser = mapContextToStatsigUser(context);
       return Promise.resolve((Statsig.getConfig(statsigUser, key).value as T) ?? fallback);
     },
+    getConfigs: <T>({ keys, context, fallback }: GetConfigsSyncParams<T>): Promise<T[]> => {
+      const statsigUser = mapContextToStatsigUser(context);
+      return Promise.resolve(keys.map((key: string) => (Statsig.getConfig(statsigUser, key).value as T) ?? fallback));
+    },
     shutdown: (): Promise<void> => {
       Statsig.shutdown();
       return Promise.resolve();

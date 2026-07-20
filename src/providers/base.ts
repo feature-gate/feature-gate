@@ -1,4 +1,4 @@
-import type { FeatureProvider, GetConfigSyncParams, IsEnabledSyncParams, AreEnabledSyncParams } from '../types';
+import type { FeatureProvider } from '../types';
 
 type MutableProvider = FeatureProvider & { initialized: boolean };
 
@@ -27,15 +27,19 @@ export const baseProvider: FeatureProvider = {
     throw new Error('FeatureProvider: "getConfigsSync" is not implemented');
   },
 
-  async isEnabled(_params: IsEnabledSyncParams): Promise<boolean> {
+  async isEnabled(): Promise<boolean> {
     throw new Error('FeatureProvider: "isEnabled" is not implemented');
   },
 
-  async areEnabled(_params: AreEnabledSyncParams): Promise<boolean[]> {
+  async areEnabled(): Promise<boolean[]> {
     throw new Error('FeatureProvider: "areEnabled" is not implemented');
   },
 
-  async getConfig<T>(_params: GetConfigSyncParams<T>): Promise<T> {
+  async getConfig<T>(): Promise<T> {
     throw new Error('FeatureProvider: "getConfig" is not implemented');
+  },
+
+  async getConfigs<T>(): Promise<T[]> {
+    throw new Error('FeatureProvider: "getConfigs" is not implemented');
   },
 };
