@@ -86,6 +86,24 @@ export const unleashProvider = (config: UnleashProviderConfig): FeatureProvider 
       const unleashContext = mapFeatureContextToUnleashContext(context);
       return Promise.all(flags.map((flag) => Promise.resolve(client?.isEnabled(flag, unleashContext) ?? false)));
     },
+    getConfig: <T>({ key, context, fallback }: GetConfigSyncParams<T>): Promise<T> => {
+      if (!client) return Promise.resolve(fallback);
+
+      const variant = client.getVariant(key, mapFeatureContextToUnleashContext(context));
+
+      if (variant?.enabled && variant.payload) {
+        const { type, value } = variant.payload;
+        try {
+          if (type === 'json') return Promise.resolve(JSON.parse(value) as T);
+          if (type === 'string') return Promise.resolve(String(value) as T);
+          if (type === 'number') return Promise.resolve(Number(value) as T);
+        } catch (error) {
+          console.error('Failed to parse Unleash variant payload', error, { key });
+        }
+      }
+
+      return Promise.resolve(fallback);
+    },
     shutdown: () => {
       client?.destroy();
       return Promise.resolve();
