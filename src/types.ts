@@ -6,7 +6,7 @@ export interface FeatureContext {
   userId?: string;
 }
 
-export interface GetServiceConfigParams<T> {
+export interface GetServiceConfigSyncParams<T> {
   context?: FeatureContext;
   fallback?: T;
   key: string;
@@ -25,7 +25,7 @@ export interface AreEnabledSyncParams {
 export interface FeatureManagementService {
   isEnabledSync(params: IsEnabledSyncParams): boolean;
   areEnabledSync(params: AreEnabledSyncParams): boolean[];
-  getConfig<T>(params: GetServiceConfigParams<T>): T | undefined;
+  getConfigSync<T>(params: GetServiceConfigSyncParams<T>): T | undefined;
   shutdown(): Promise<void>;
 }
 

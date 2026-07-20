@@ -2,7 +2,7 @@ import type {
   AreEnabledSyncParams,
   FeatureManagementService,
   FeatureProvider,
-  GetServiceConfigParams,
+  GetServiceConfigSyncParams,
   IsEnabledSyncParams,
 } from './types';
 
@@ -15,7 +15,7 @@ export type {
   FeatureManagementService,
   FeatureProvider,
   GetConfigSyncParams as GetConfigParams,
-  GetServiceConfigParams,
+  GetServiceConfigSyncParams as GetServiceConfigParams,
   IsEnabledSyncParams as IsEnabledParams,
 } from './types';
 
@@ -48,7 +48,7 @@ export const featureManagement = async (provider: FeatureProvider): Promise<Feat
         return flags.map(() => false);
       }
     },
-    getConfig: <T>({ key, context, fallback }: GetServiceConfigParams<T>): T | undefined => {
+    getConfigSync: <T>({ key, context, fallback }: GetServiceConfigSyncParams<T>): T | undefined => {
       if (!ready) return fallback;
       try {
         return provider.getConfigSync({ key, context, fallback: fallback as T });
