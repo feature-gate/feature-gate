@@ -60,6 +60,30 @@ interface GetConfigParams<T> {
 }
 ```
 
+## Using `baseProvider` as a Starting Point
+
+If you only need to override a few methods, you can spread `baseProvider` instead of implementing the full interface. Any method you do not override will throw a clear `"not implemented"` error at runtime, so you notice quickly if a caller reaches a method you forgot.
+
+```typescript
+import { baseProvider, featureManagement } from '@feature-gate/core';
+
+const myFlags: Record<string, boolean> = {
+  'new-checkout': true,
+};
+
+const service = await featureManagement({
+  ...baseProvider,
+
+  isEnabledSync: ({ flag }) => myFlags[flag] ?? false,
+  areEnabledSync: ({ flags }) => flags.map((f) => myFlags[f] ?? false),
+  getConfigSync: ({ fallback }) => fallback,
+});
+```
+
+`initialize` and `shutdown` are no-ops in `baseProvider`, so you only need to override them if you have a real connection to open or close.
+
+---
+
 ## Step-by-Step: Build a Custom Provider
 
 This example builds a provider that fetches flags from a simple HTTP JSON API.

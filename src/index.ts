@@ -8,6 +8,7 @@ import type {
   IsEnabledSyncParams,
 } from './types';
 
+export { baseProvider } from './providers/base';
 export type { MockProviderConfig } from './providers/mock';
 export { mockProvider } from './providers/mock';
 
