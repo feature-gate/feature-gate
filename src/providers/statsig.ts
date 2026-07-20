@@ -1,6 +1,6 @@
 import Statsig, { type StatsigUser } from 'statsig-node';
 
-import type { AreEnabledParams, FeatureContext, FeatureProvider, GetConfigParams, IsEnabledParams } from '../types';
+import type { AreEnabledParams, FeatureContext, FeatureProvider, GetConfigSyncParams, IsEnabledParams } from '../types';
 
 export interface StatsigProviderConfig {
   environment?: string;
@@ -18,7 +18,7 @@ const mapContextToStatsigUser = (ctx?: FeatureContext): StatsigUser => {
 
 export const statsigProvider = (config: StatsigProviderConfig): FeatureProvider => {
   return {
-    getConfig: <T>({ key, context, fallback }: GetConfigParams<T>): T => {
+    getConfigSync: <T>({ key, context, fallback }: GetConfigSyncParams<T>): T => {
       try {
         const statsigUser = mapContextToStatsigUser(context);
         return (Statsig.getConfig(statsigUser, key).value as T) ?? fallback;

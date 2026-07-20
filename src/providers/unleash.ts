@@ -1,6 +1,6 @@
 import { Context, Unleash } from 'unleash-client';
 
-import { AreEnabledParams, FeatureContext, FeatureProvider, GetConfigParams, IsEnabledParams } from '../types';
+import { AreEnabledParams, FeatureContext, FeatureProvider, GetConfigSyncParams, IsEnabledParams } from '../types';
 
 export interface UnleashProviderConfig {
   appName: string;
@@ -22,7 +22,7 @@ export const unleashProvider = (config: UnleashProviderConfig): FeatureProvider 
   let client: Unleash | null = null;
 
   return {
-    getConfig: <T>({ key, context, fallback }: GetConfigParams<T>): T => {
+    getConfigSync: <T>({ key, context, fallback }: GetConfigSyncParams<T>): T => {
       if (!client) return fallback;
 
       const variant = client.getVariant(key, mapFeatureContextToUnleashContext(context));

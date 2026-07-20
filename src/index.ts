@@ -14,7 +14,7 @@ export type {
   FeatureContext,
   FeatureManagementService,
   FeatureProvider,
-  GetConfigParams,
+  GetConfigSyncParams as GetConfigParams,
   GetServiceConfigParams,
   IsEnabledParams,
 } from './types';
@@ -33,7 +33,7 @@ export const featureManagement = async (provider: FeatureProvider): Promise<Feat
     getConfig: <T>({ key, context, fallback }: GetServiceConfigParams<T>): T | undefined => {
       if (!ready) return fallback;
       try {
-        return provider.getConfig({ key, context, fallback: fallback as T });
+        return provider.getConfigSync({ key, context, fallback: fallback as T });
       } catch (error) {
         console.error('CONFIG_RETRIEVAL_FAILED', error, { key });
         return fallback;

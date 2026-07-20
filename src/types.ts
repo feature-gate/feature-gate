@@ -29,7 +29,7 @@ export interface FeatureManagementService {
   shutdown(): Promise<void>;
 }
 
-export interface GetConfigParams<T> {
+export interface GetConfigSyncParams<T> {
   key: string;
   fallback: T;
   context?: FeatureContext;
@@ -39,6 +39,6 @@ export interface FeatureProvider {
   initialize(): Promise<void>;
   isEnabledSync(params: IsEnabledParams): boolean;
   areEnabledSync(params: AreEnabledParams): boolean[];
-  getConfig<T>(params: GetConfigParams<T>): T;
+  getConfigSync<T>(params: GetConfigSyncParams<T>): T;
   shutdown(): Promise<void>;
 }

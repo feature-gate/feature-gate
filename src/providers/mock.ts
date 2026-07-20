@@ -1,4 +1,4 @@
-import type { AreEnabledParams, FeatureProvider, GetConfigParams, IsEnabledParams } from '../types';
+import type { AreEnabledParams, FeatureProvider, GetConfigSyncParams, IsEnabledParams } from '../types';
 
 export interface MockProviderConfig {
   configs?: Record<string, unknown>;
@@ -7,7 +7,7 @@ export interface MockProviderConfig {
 
 export const mockProvider = (config: MockProviderConfig = {}): FeatureProvider => {
   return {
-    getConfig: <T>({ key, fallback }: GetConfigParams<T>): T => {
+    getConfigSync: <T>({ key, fallback }: GetConfigSyncParams<T>): T => {
       return (config.configs?.[key] as T) ?? fallback;
     },
     initialize: () => {
