@@ -30,7 +30,7 @@ export const featureManagement = async (provider: FeatureProvider): Promise<Feat
   }
 
   return {
-    isEnabled: ({ flag, context }: IsEnabledSyncParams) => {
+    isEnabledSync: ({ flag, context }: IsEnabledSyncParams) => {
       if (!ready) return false;
       try {
         return provider.isEnabledSync({ flag, context });
@@ -39,7 +39,7 @@ export const featureManagement = async (provider: FeatureProvider): Promise<Feat
         return false;
       }
     },
-    areEnabled: ({ flags, context }: AreEnabledSyncParams): boolean[] => {
+    areEnabledSync: ({ flags, context }: AreEnabledSyncParams): boolean[] => {
       if (!ready) return flags.map(() => false);
       try {
         return provider.areEnabledSync({ flags, context });
