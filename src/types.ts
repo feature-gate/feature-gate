@@ -42,5 +42,6 @@ export interface FeatureProvider {
   areEnabledSync(params: AreEnabledSyncParams): boolean[];
   getConfigSync<T>(params: GetConfigSyncParams<T>): T;
   isEnabled(params: IsEnabledSyncParams): Promise<boolean>;
+  areEnabled(params: AreEnabledSyncParams): Promise<boolean[]>;
   shutdown(): Promise<void>;
 }
