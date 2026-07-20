@@ -1,7 +1,7 @@
 import type { AreEnabledParams, FeatureProvider, GetConfigParams, IsEnabledParams } from '../types';
 
 export interface MockProviderConfig {
-  configs?: Record<string, any>;
+  configs?: Record<string, unknown>;
   flags?: Record<string, boolean>;
 }
 
