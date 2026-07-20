@@ -7,9 +7,6 @@ export interface MockProviderConfig {
 
 export const mockProvider = (config: MockProviderConfig = {}): FeatureProvider => {
   return {
-    getConfigSync: <T>({ key, fallback }: GetConfigSyncParams<T>): T => {
-      return (config.configs?.[key] as T) ?? fallback;
-    },
     initialize: () => {
       return Promise.resolve();
     },
@@ -18,6 +15,9 @@ export const mockProvider = (config: MockProviderConfig = {}): FeatureProvider =
     },
     areEnabledSync: ({ flags }: AreEnabledSyncParams): boolean[] => {
       return flags.map((flag) => config.flags?.[flag] ?? false);
+    },
+    getConfigSync: <T>({ key, fallback }: GetConfigSyncParams<T>): T => {
+      return (config.configs?.[key] as T) ?? fallback;
     },
     isEnabled: ({ flag }: IsEnabledSyncParams) => {
       return Promise.resolve(config.flags?.[flag] ?? false);
