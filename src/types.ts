@@ -39,6 +39,7 @@ export interface GetConfigSyncParams<T> {
 }
 
 export interface FeatureProvider {
+  readonly initialized: boolean;
   initialize(): Promise<void>;
   isEnabledSync(params: IsEnabledSyncParams): boolean;
   areEnabledSync(params: AreEnabledSyncParams): boolean[];

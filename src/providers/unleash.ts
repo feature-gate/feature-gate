@@ -41,8 +41,12 @@ const resolveConfig = <T>(client: Unleash | null, { key, context, fallback }: Ge
 
 export const unleashProvider = (config: UnleashProviderConfig): FeatureProvider => {
   let client: Unleash | null = null;
+  let initialized = false;
 
   return {
+    get initialized(): boolean {
+      return initialized;
+    },
     initialize: (): Promise<void> => {
       return new Promise<void>((resolve, reject) => {
         client = new Unleash({
@@ -57,6 +61,7 @@ export const unleashProvider = (config: UnleashProviderConfig): FeatureProvider 
 
         client.once('ready', () => {
           clearTimeout(timer);
+          initialized = true;
           resolve();
         });
 

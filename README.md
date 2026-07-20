@@ -51,8 +51,9 @@ const provider = statsigProvider({
   environment: 'staging',
 });
 
-// initialize() is called automatically — the service is ready when this resolves
-const service = await featureManagement(provider);
+await provider.initialize();
+
+const service = featureManagement(provider);
 
 const enabled = await service.isEnabled({
   flag: 'new-checkout',

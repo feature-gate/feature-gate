@@ -23,11 +23,16 @@ const mapContextToStatsigUser = (ctx?: FeatureContext): StatsigUser => {
 };
 
 export const statsigProvider = (config: StatsigProviderConfig): FeatureProvider => {
+  let initialized = false;
   return {
+    get initialized(): boolean {
+      return initialized;
+    },
     initialize: async (): Promise<void> => {
       await Statsig.initialize(config.serverSecret, {
         environment: { tier: config.environment ?? 'development' },
       });
+      initialized = true;
     },
     isEnabledSync: ({ flag, context }: IsEnabledSyncParams): boolean => {
       const statsigUser = mapContextToStatsigUser(context);

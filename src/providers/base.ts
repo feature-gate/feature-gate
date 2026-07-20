@@ -1,6 +1,7 @@
 import type { FeatureProvider, GetConfigSyncParams, IsEnabledSyncParams, AreEnabledSyncParams } from '../types';
 
 export const baseProvider: FeatureProvider = {
+  initialized: false,
   initialize: async (): Promise<void> => {},
   shutdown: async (): Promise<void> => {},
   isEnabledSync: (): boolean => {

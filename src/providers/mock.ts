@@ -6,8 +6,13 @@ export interface MockProviderConfig {
 }
 
 export const mockProvider = (config: MockProviderConfig = {}): FeatureProvider => {
+  let initialized = false;
   return {
-    initialize: () => {
+    get initialized(): boolean {
+      return initialized;
+    },
+    initialize: (): Promise<void> => {
+      initialized = true;
       return Promise.resolve();
     },
     isEnabledSync: ({ flag }: IsEnabledSyncParams) => {

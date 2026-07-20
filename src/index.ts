@@ -24,19 +24,10 @@ export type {
 
 const log = pino({ level: 'error' });
 
-export const featureManagement = async (provider: FeatureProvider): Promise<FeatureManagementService> => {
-  let ready = false;
-
-  try {
-    await provider.initialize();
-    ready = true;
-  } catch (error) {
-    log.error({ error }, 'INITIALIZATION_FAILED');
-  }
-
+export const featureManagement = (provider: FeatureProvider): FeatureManagementService => {
   return {
-    isEnabledSync: ({ flag, context }: IsEnabledSyncParams) => {
-      if (!ready) return false;
+    isEnabledSync: ({ flag, context }: IsEnabledSyncParams): boolean => {
+      if (!provider.initialized) return false;
       try {
         return provider.isEnabledSync({ flag, context });
       } catch (error) {
@@ -45,7 +36,7 @@ export const featureManagement = async (provider: FeatureProvider): Promise<Feat
       }
     },
     areEnabledSync: ({ flags, context }: AreEnabledSyncParams): boolean[] => {
-      if (!ready) return flags.map(() => false);
+      if (!provider.initialized) return flags.map(() => false);
       try {
         return provider.areEnabledSync({ flags, context });
       } catch (error) {
@@ -54,7 +45,7 @@ export const featureManagement = async (provider: FeatureProvider): Promise<Feat
       }
     },
     getConfigSync: <T>({ key, context, fallback }: GetServiceConfigSyncParams<T>): T | undefined => {
-      if (!ready) return fallback;
+      if (!provider.initialized) return fallback;
       try {
         return provider.getConfigSync({ key, context, fallback: fallback as T });
       } catch (error) {
@@ -62,33 +53,33 @@ export const featureManagement = async (provider: FeatureProvider): Promise<Feat
         return fallback;
       }
     },
-    isEnabled: async ({ flag, context }: IsEnabledSyncParams) => {
-      if (!ready) return Promise.resolve(false);
+    isEnabled: async ({ flag, context }: IsEnabledSyncParams): Promise<boolean> => {
+      if (!provider.initialized) return false;
       try {
         return await provider.isEnabled({ flag, context });
       } catch (error) {
         log.error({ error, flag }, 'FLAG_EVALUATION_FAILED');
-        return Promise.resolve(false);
+        return false;
       }
     },
     areEnabled: async ({ flags, context }: AreEnabledSyncParams): Promise<boolean[]> => {
-      if (!ready) return Promise.resolve(flags.map(() => false));
+      if (!provider.initialized) return flags.map(() => false);
       try {
         return await provider.areEnabled({ flags, context });
       } catch (error) {
         log.error({ error, flags }, 'FLAGS_EVALUATION_FAILED');
-        return Promise.resolve(flags.map(() => false));
+        return flags.map(() => false);
       }
     },
     getConfig: async <T>({ key, context, fallback }: GetServiceConfigSyncParams<T>): Promise<T | undefined> => {
-      if (!ready) return Promise.resolve(fallback);
+      if (!provider.initialized) return fallback;
       try {
         return await provider.getConfig({ key, context, fallback: fallback as T });
       } catch (error) {
         log.error({ error, key }, 'CONFIG_RETRIEVAL_FAILED');
-        return Promise.resolve(fallback);
+        return fallback;
       }
     },
-    shutdown: () => provider.shutdown(),
+    shutdown: (): Promise<void> => provider.shutdown(),
   };
 };
