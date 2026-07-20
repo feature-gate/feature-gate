@@ -6,6 +6,9 @@ import {
   IsEnabledParams,
 } from './types';
 
+export type { MockProviderConfig } from './providers/mock';
+export { mockProvider } from './providers/mock';
+
 export type {
   AreEnabledParams,
   FeatureContext,
