@@ -24,6 +24,21 @@ const mapFeatureContextToUnleashContext = (ctx?: FeatureContext): Context => ({
   userId: ctx?.userId,
 });
 
+const resolveConfig = <T>(client: Unleash | null, { key, context, fallback }: GetConfigSyncParams<T>): T => {
+  if (!client) return fallback;
+
+  const variant = client.getVariant(key, mapFeatureContextToUnleashContext(context));
+
+  if (variant?.enabled && variant.payload) {
+    const { type, value } = variant.payload;
+    if (type === 'json') return JSON.parse(value) as T;
+    if (type === 'string' || type === 'csv') return String(value) as T;
+    if (type === 'number') return Number(value) as T;
+  }
+
+  return fallback;
+};
+
 export const unleashProvider = (config: UnleashProviderConfig): FeatureProvider => {
   let client: Unleash | null = null;
 
@@ -60,20 +75,8 @@ export const unleashProvider = (config: UnleashProviderConfig): FeatureProvider 
 
       return flags.map((flag: string) => client?.isEnabled(flag, unleashContext) ?? false);
     },
-    getConfigSync: <T>({ key, context, fallback }: GetConfigSyncParams<T>): T => {
-      if (!client) return fallback;
-
-      const variant = client.getVariant(key, mapFeatureContextToUnleashContext(context));
-
-      if (variant?.enabled && variant.payload) {
-        const { type, value } = variant.payload;
-        if (type === 'json') return JSON.parse(value) as T;
-        if (type === 'string') return String(value) as T;
-        if (type === 'csv') return String(value) as T;
-        if (type === 'number') return Number(value) as T;
-      }
-
-      return fallback;
+    getConfigSync: <T>(params: GetConfigSyncParams<T>): T => {
+      return resolveConfig(client, params);
     },
     isEnabled: ({ flag, context }: IsEnabledSyncParams): Promise<boolean> => {
       const unleashContext = mapFeatureContextToUnleashContext(context);
@@ -83,20 +86,8 @@ export const unleashProvider = (config: UnleashProviderConfig): FeatureProvider 
       const unleashContext = mapFeatureContextToUnleashContext(context);
       return Promise.all(flags.map((flag) => Promise.resolve(client?.isEnabled(flag, unleashContext) ?? false)));
     },
-    getConfig: <T>({ key, context, fallback }: GetConfigSyncParams<T>): Promise<T> => {
-      if (!client) return Promise.resolve(fallback);
-
-      const variant = client.getVariant(key, mapFeatureContextToUnleashContext(context));
-
-      if (variant?.enabled && variant.payload) {
-        const { type, value } = variant.payload;
-        if (type === 'json') return Promise.resolve(JSON.parse(value) as T);
-        if (type === 'string') return Promise.resolve(String(value) as T);
-        if (type === 'csv') return Promise.resolve(String(value) as T);
-        if (type === 'number') return Promise.resolve(Number(value) as T);
-      }
-
-      return Promise.resolve(fallback);
+    getConfig: <T>(params: GetConfigSyncParams<T>): Promise<T> => {
+      return Promise.resolve(resolveConfig(client, params));
     },
     shutdown: (): Promise<void> => {
       client?.destroy();
