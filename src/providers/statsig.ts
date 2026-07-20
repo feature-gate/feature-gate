@@ -24,14 +24,6 @@ const mapContextToStatsigUser = (ctx?: FeatureContext): StatsigUser => {
 
 export const statsigProvider = (config: StatsigProviderConfig): FeatureProvider => {
   return {
-    getConfigSync: <T>({ key, context, fallback }: GetConfigSyncParams<T>): T => {
-      try {
-        const statsigUser = mapContextToStatsigUser(context);
-        return (Statsig.getConfig(statsigUser, key).value as T) ?? fallback;
-      } catch {
-        return fallback;
-      }
-    },
     initialize: async () => {
       await Statsig.initialize(config.serverSecret, {
         environment: { tier: config.environment ?? 'development' },
@@ -54,6 +46,14 @@ export const statsigProvider = (config: StatsigProviderConfig): FeatureProvider 
           return false;
         }
       });
+    },
+    getConfigSync: <T>({ key, context, fallback }: GetConfigSyncParams<T>): T => {
+      try {
+        const statsigUser = mapContextToStatsigUser(context);
+        return (Statsig.getConfig(statsigUser, key).value as T) ?? fallback;
+      } catch {
+        return fallback;
+      }
     },
     isEnabled: async ({ flag, context }: IsEnabledSyncParams) => {
       try {
