@@ -67,13 +67,10 @@ export const unleashProvider = (config: UnleashProviderConfig): FeatureProvider 
 
       if (variant?.enabled && variant.payload) {
         const { type, value } = variant.payload;
-        try {
-          if (type === 'json') return JSON.parse(value) as T;
-          if (type === 'string') return String(value) as T;
-          if (type === 'number') return Number(value) as T;
-        } catch (error) {
-          console.error('Failed to parse Unleash variant payload', error, { key });
-        }
+        if (type === 'json') return JSON.parse(value) as T;
+        if (type === 'string') return String(value) as T;
+        if (type === 'csv') return String(value) as T;
+        if (type === 'number') return Number(value) as T;
       }
 
       return fallback;
@@ -93,13 +90,10 @@ export const unleashProvider = (config: UnleashProviderConfig): FeatureProvider 
 
       if (variant?.enabled && variant.payload) {
         const { type, value } = variant.payload;
-        try {
-          if (type === 'json') return Promise.resolve(JSON.parse(value) as T);
-          if (type === 'string') return Promise.resolve(String(value) as T);
-          if (type === 'number') return Promise.resolve(Number(value) as T);
-        } catch (error) {
-          console.error('Failed to parse Unleash variant payload', error, { key });
-        }
+        if (type === 'json') return Promise.resolve(JSON.parse(value) as T);
+        if (type === 'string') return Promise.resolve(String(value) as T);
+        if (type === 'csv') return Promise.resolve(String(value) as T);
+        if (type === 'number') return Promise.resolve(Number(value) as T);
       }
 
       return Promise.resolve(fallback);
