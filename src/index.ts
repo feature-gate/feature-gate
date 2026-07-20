@@ -79,6 +79,15 @@ export const featureManagement = async (provider: FeatureProvider): Promise<Feat
         return Promise.resolve(flags.map(() => false));
       }
     },
+    getConfig: async <T>({ key, context, fallback }: GetServiceConfigSyncParams<T>): Promise<T | undefined> => {
+      if (!ready) return Promise.resolve(fallback);
+      try {
+        return await provider.getConfig({ key, context, fallback: fallback as T });
+      } catch (error) {
+        log.error({ error, key }, 'CONFIG_RETRIEVAL_FAILED');
+        return Promise.resolve(fallback);
+      }
+    },
     shutdown: () => provider.shutdown(),
   };
 };
