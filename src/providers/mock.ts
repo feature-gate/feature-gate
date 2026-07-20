@@ -13,7 +13,7 @@ export const mockProvider = (config: MockProviderConfig = {}): FeatureProvider =
     initialize: () => {
       return Promise.resolve();
     },
-    isEnabled: ({ flag }: IsEnabledParams) => {
+    isEnabledSync: ({ flag }: IsEnabledParams) => {
       return config.flags?.[flag] ?? false;
     },
     areEnabled: ({ flags }: AreEnabledParams): boolean[] => {

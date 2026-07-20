@@ -31,7 +31,7 @@ export const statsigProvider = (config: StatsigProviderConfig): FeatureProvider 
         environment: { tier: config.environment ?? 'development' },
       });
     },
-    isEnabled: ({ flag, context }: IsEnabledParams) => {
+    isEnabledSync: ({ flag, context }: IsEnabledParams) => {
       try {
         const statsigUser = mapContextToStatsigUser(context);
         return Statsig.checkGate(statsigUser, flag);

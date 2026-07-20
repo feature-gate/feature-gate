@@ -63,7 +63,7 @@ export const unleashProvider = (config: UnleashProviderConfig): FeatureProvider 
         });
       });
     },
-    isEnabled: ({ flag, context }: IsEnabledParams) => {
+    isEnabledSync: ({ flag, context }: IsEnabledParams) => {
       const unleashContext = mapFeatureContextToUnleashContext(context);
       return client?.isEnabled(flag, unleashContext) ?? false;
     },

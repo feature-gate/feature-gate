@@ -42,7 +42,7 @@ export const featureManagement = async (provider: FeatureProvider): Promise<Feat
     isEnabled: ({ flag, context }: IsEnabledParams) => {
       if (!ready) return false;
       try {
-        return provider.isEnabled({ flag, context });
+        return provider.isEnabledSync({ flag, context });
       } catch (error) {
         console.error('FLAG_EVALUATION_FAILED', error, { flag });
         return false;
