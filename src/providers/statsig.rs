@@ -63,7 +63,7 @@ impl FeatureProvider for StatsigProvider {
         Ok(())
     }
 
-    async fn is_enabled(
+    fn is_enabled_sync(
         &self,
         flag: &str,
         context: Option<FeatureContext>,
@@ -71,6 +71,14 @@ impl FeatureProvider for StatsigProvider {
         let user = map_context_to_user(context);
         Statsig::check_gate(&user, flag)
             .map_err(|e| FeatureGateError::EvaluationFailed(e.to_string()))
+    }
+
+    async fn is_enabled(
+        &self,
+        flag: &str,
+        context: Option<FeatureContext>,
+    ) -> Result<bool, FeatureGateError> {
+        self.is_enabled_sync(flag, context)
     }
 
     async fn are_enabled(

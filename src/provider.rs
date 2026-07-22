@@ -6,6 +6,11 @@ use async_trait::async_trait;
 pub trait FeatureProvider: Send + Sync {
     fn is_initialized(&self) -> bool;
     async fn initialize(&self) -> Result<(), FeatureGateError>;
+    fn is_enabled_sync(
+        &self,
+        flag: &str,
+        context: Option<FeatureContext>,
+    ) -> Result<bool, FeatureGateError>;
     async fn is_enabled(
         &self,
         flag: &str,

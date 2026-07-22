@@ -50,6 +50,14 @@ impl FeatureProvider for MockProvider {
         Ok(())
     }
 
+    fn is_enabled_sync(
+        &self,
+        flag: &str,
+        _context: Option<FeatureContext>,
+    ) -> Result<bool, FeatureGateError> {
+        Ok(*self.flags.get(flag).unwrap_or(&false))
+    }
+
     async fn is_enabled(
         &self,
         flag: &str,
