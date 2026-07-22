@@ -1,0 +1,111 @@
+use std::collections::HashMap;
+use async_trait::async_trait;
+use serde_json::Value;
+use statsig::{Statsig, StatsigOptions, StatsigUser};
+use crate::error::FeatureGateError;
+use crate::provider::FeatureProvider;
+use crate::types::FeatureContext;
+
+// ponytail: statsig is a global singleton — only one StatsigProvider may be active per process
+pub struct StatsigProvider;
+
+impl StatsigProvider {
+    pub fn builder() -> StatsigProviderBuilder {
+        StatsigProviderBuilder::default()
+    }
+}
+
+#[derive(Default)]
+pub struct StatsigProviderBuilder {
+    server_secret: Option<String>,
+    environment: Option<String>,
+}
+
+impl StatsigProviderBuilder {
+    pub fn server_secret(mut self, v: impl Into<String>) -> Self { self.server_secret = Some(v.into()); self }
+    pub fn environment(mut self, v: impl Into<String>) -> Self { self.environment = Some(v.into()); self }
+
+    pub async fn build_and_init(self) -> Result<StatsigProvider, FeatureGateError> {
+        let secret = self.server_secret.ok_or_else(|| {
+            FeatureGateError::InitializationFailed("Statsig server_secret is required".into())
+        })?;
+
+        let options = if let Some(env) = self.environment {
+            StatsigOptions {
+                environment: Some(HashMap::from([("tier".to_string(), env)])),
+                ..Default::default()
+            }
+        } else {
+            StatsigOptions::default()
+        };
+
+        if let Some(err) = Statsig::initialize_with_options(&secret, options).await {
+            return Err(FeatureGateError::InitializationFailed(err.to_string()));
+        }
+
+        Ok(StatsigProvider)
+    }
+}
+
+#[async_trait]
+impl FeatureProvider for StatsigProvider {
+    fn is_initialized(&self) -> bool {
+        Statsig::is_initialized()
+    }
+
+    async fn initialize(&self) -> Result<(), FeatureGateError> { Ok(()) }
+
+    async fn is_enabled(&self, flag: &str, context: Option<FeatureContext>) -> Result<bool, FeatureGateError> {
+        let user = map_context_to_user(context);
+        Statsig::check_gate(&user, flag).map_err(|e| FeatureGateError::EvaluationFailed(e.to_string()))
+    }
+
+    async fn are_enabled(&self, flags: &[&str], context: Option<FeatureContext>) -> Result<Vec<bool>, FeatureGateError> {
+        let user = map_context_to_user(context);
+        flags.iter()
+            .map(|flag| Statsig::check_gate(&user, flag).map_err(|e| FeatureGateError::EvaluationFailed(e.to_string())))
+            .collect()
+    }
+
+    async fn get_config_raw(&self, key: &str, context: Option<FeatureContext>) -> Result<Option<Value>, FeatureGateError> {
+        let user = map_context_to_user(context);
+        let config = Statsig::get_config::<Value>(&user, key)
+            .map_err(|e| FeatureGateError::EvaluationFailed(e.to_string()))?;
+        Ok(config.value)
+    }
+
+    async fn shutdown(&self) -> Result<(), FeatureGateError> {
+        if let Some(err) = Statsig::shutdown().await {
+            return Err(FeatureGateError::Shutdown(err.to_string()));
+        }
+        Ok(())
+    }
+}
+
+fn map_context_to_user(context: Option<FeatureContext>) -> StatsigUser {
+    let Some(ctx) = context else {
+        return StatsigUser::with_custom_ids(HashMap::new());
+    };
+
+    let mut user = match ctx.user_id {
+        Some(uid) => StatsigUser::with_user_id(uid),
+        None => StatsigUser::with_custom_ids(HashMap::new()),
+    };
+
+    user.ip = ctx.ip;
+
+    let mut custom: HashMap<String, Value> = HashMap::new();
+    if let Some(env) = ctx.environment {
+        custom.insert("environment".to_string(), Value::String(env));
+    }
+    if let Some(props) = ctx.properties {
+        for (k, v) in props {
+            custom.insert(k, Value::String(v));
+        }
+    }
+    if !custom.is_empty() {
+        user.custom = Some(custom);
+    }
+
+    user
+}
