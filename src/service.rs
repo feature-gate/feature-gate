@@ -25,12 +25,14 @@ impl FeatureManagementService {
         }
     }
 
-    /// Blocks the current thread using [`tokio::task::block_in_place`].
-    /// Requires a multi-threaded Tokio runtime; panics on current-thread runtimes.
     pub fn is_enabled_sync(&self, flag: &str, context: Option<FeatureContext>) -> bool {
-        tokio::task::block_in_place(|| {
-            tokio::runtime::Handle::current().block_on(self.is_enabled(flag, context))
-        })
+        match self.provider.is_enabled_sync(flag, context) {
+            Ok(v) => v,
+            Err(e) => {
+                tracing::error!("is_enabled error for '{}': {}", flag, e);
+                false
+            }
+        }
     }
 
     pub async fn are_enabled(&self, flags: &[&str], context: Option<FeatureContext>) -> Vec<bool> {
