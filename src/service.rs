@@ -46,9 +46,13 @@ impl FeatureManagementService {
     }
 
     pub fn are_enabled_sync(&self, flags: &[&str], context: Option<FeatureContext>) -> Vec<bool> {
-        tokio::task::block_in_place(|| {
-            tokio::runtime::Handle::current().block_on(self.are_enabled(flags, context))
-        })
+        match self.provider.are_enabled_sync(flags, context) {
+            Ok(v) => v,
+            Err(e) => {
+                tracing::error!("are_enabled error: {}", e);
+                vec![false; flags.len()]
+            }
+        }
     }
 
     pub async fn get_config<T: DeserializeOwned>(
