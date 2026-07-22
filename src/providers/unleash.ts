@@ -24,7 +24,10 @@ const mapFeatureContextToUnleashContext = (ctx?: FeatureContext): Context => ({
   userId: ctx?.userId,
 });
 
-const resolveConfig = <T>(client: Unleash | null, { key, context, fallback }: GetConfigSyncParams<T>): T => {
+const resolveConfig = <T>(
+  client: Unleash | null,
+  { key, context, fallback }: GetConfigSyncParams<T>,
+): T | undefined => {
   if (!client) return fallback;
 
   const variant = client.getVariant(key, mapFeatureContextToUnleashContext(context));
@@ -80,7 +83,7 @@ export const unleashProvider = (config: UnleashProviderConfig): FeatureProvider 
 
       return flags.map((flag: string) => client?.isEnabled(flag, unleashContext) ?? false);
     },
-    getConfigSync: <T>(params: GetConfigSyncParams<T>): T => {
+    getConfigSync: <T>(params: GetConfigSyncParams<T>): T | undefined => {
       return resolveConfig(client, params);
     },
     isEnabled: ({ flag, context }: IsEnabledSyncParams): Promise<boolean> => {
@@ -91,7 +94,7 @@ export const unleashProvider = (config: UnleashProviderConfig): FeatureProvider 
       const unleashContext = mapFeatureContextToUnleashContext(context);
       return Promise.all(flags.map((flag) => Promise.resolve(client?.isEnabled(flag, unleashContext) ?? false)));
     },
-    getConfig: <T>(params: GetConfigSyncParams<T>): Promise<T> => {
+    getConfig: <T>(params: GetConfigSyncParams<T>): Promise<T | undefined> => {
       return Promise.resolve(resolveConfig(client, params));
     },
     shutdown: (): Promise<void> => {

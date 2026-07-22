@@ -1,25 +1,44 @@
 import pino from 'pino';
 
 import type {
+  AreEnabledParams,
   AreEnabledSyncParams,
   FeatureManagementService,
   FeatureProvider,
-  GetServiceConfigSyncParams,
+  GetConfigParams,
+  GetConfigSyncParams,
+  IsEnabledParams,
   IsEnabledSyncParams,
 } from './types';
 
+/** Base provider with no-op defaults. Extend this to build a custom provider. */
 export { baseProvider } from './providers/base';
+
+/** Configuration options for the mock provider. */
 export type { MockProviderConfig } from './providers/mock';
+/** In-memory provider for testing. Returns flags from a static map. */
 export { mockProvider } from './providers/mock';
 
+/** Configuration options for the Statsig provider. */
+export type { StatsigProviderConfig } from './providers/statsig';
+/** Statsig provider. Evaluates flags using the Statsig SDK. */
+export { statsigProvider } from './providers/statsig';
+
+/** Configuration options for the Unleash provider. */
+export type { UnleashProviderConfig } from './providers/unleash';
+/** Unleash provider. Evaluates flags using the Unleash client. */
+export { unleashProvider } from './providers/unleash';
+
 export type {
-  AreEnabledSyncParams as AreEnabledParams,
+  AreEnabledParams,
+  AreEnabledSyncParams,
   FeatureContext,
   FeatureManagementService,
   FeatureProvider,
-  GetConfigSyncParams as GetConfigParams,
-  GetServiceConfigSyncParams as GetServiceConfigParams,
-  IsEnabledSyncParams as IsEnabledParams,
+  GetConfigSyncParams,
+  GetConfigParams,
+  IsEnabledParams,
+  IsEnabledSyncParams,
 } from './types';
 
 const log = pino({ level: 'error' });
@@ -44,7 +63,7 @@ export const featureManagement = (provider: FeatureProvider): FeatureManagementS
         return flags.map(() => false);
       }
     },
-    getConfigSync: <T>({ key, context, fallback }: GetServiceConfigSyncParams<T>): T | undefined => {
+    getConfigSync: <T>({ key, context, fallback }: GetConfigSyncParams<T>): T | undefined => {
       if (!provider.initialized) return fallback;
       try {
         return provider.getConfigSync({ key, context, fallback: fallback as T });
@@ -53,7 +72,7 @@ export const featureManagement = (provider: FeatureProvider): FeatureManagementS
         return fallback;
       }
     },
-    isEnabled: async ({ flag, context }: IsEnabledSyncParams): Promise<boolean> => {
+    isEnabled: async ({ flag, context }: IsEnabledParams): Promise<boolean> => {
       if (!provider.initialized) return false;
       try {
         return await provider.isEnabled({ flag, context });
@@ -62,7 +81,7 @@ export const featureManagement = (provider: FeatureProvider): FeatureManagementS
         return false;
       }
     },
-    areEnabled: async ({ flags, context }: AreEnabledSyncParams): Promise<boolean[]> => {
+    areEnabled: async ({ flags, context }: AreEnabledParams): Promise<boolean[]> => {
       if (!provider.initialized) return flags.map(() => false);
       try {
         return await provider.areEnabled({ flags, context });
@@ -71,7 +90,7 @@ export const featureManagement = (provider: FeatureProvider): FeatureManagementS
         return flags.map(() => false);
       }
     },
-    getConfig: async <T>({ key, context, fallback }: GetServiceConfigSyncParams<T>): Promise<T | undefined> => {
+    getConfig: async <T>({ key, context, fallback }: GetConfigParams<T>): Promise<T | undefined> => {
       if (!provider.initialized) return fallback;
       try {
         return await provider.getConfig({ key, context, fallback: fallback as T });

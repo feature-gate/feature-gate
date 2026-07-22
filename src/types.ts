@@ -6,7 +6,13 @@ export interface FeatureContext {
   userId?: string;
 }
 
-export interface GetServiceConfigSyncParams<T> {
+export interface GetConfigSyncParams<T> {
+  context?: FeatureContext;
+  fallback?: T;
+  key: string;
+}
+
+export interface GetConfigParams<T> {
   context?: FeatureContext;
   fallback?: T;
   key: string;
@@ -17,7 +23,17 @@ export interface IsEnabledSyncParams {
   flag: string;
 }
 
+export interface IsEnabledParams {
+  context?: FeatureContext;
+  flag: string;
+}
+
 export interface AreEnabledSyncParams {
+  context?: FeatureContext;
+  flags: string[];
+}
+
+export interface AreEnabledParams {
   context?: FeatureContext;
   flags: string[];
 }
@@ -25,17 +41,11 @@ export interface AreEnabledSyncParams {
 export interface FeatureManagementService {
   isEnabledSync(params: IsEnabledSyncParams): boolean;
   areEnabledSync(params: AreEnabledSyncParams): boolean[];
-  getConfigSync<T>(params: GetServiceConfigSyncParams<T>): T | undefined;
-  isEnabled(params: IsEnabledSyncParams): Promise<boolean>;
-  areEnabled(params: AreEnabledSyncParams): Promise<boolean[]>;
-  getConfig<T>(params: GetServiceConfigSyncParams<T>): Promise<T | undefined>;
+  getConfigSync<T>(params: GetConfigSyncParams<T>): T | undefined;
+  isEnabled(params: IsEnabledParams): Promise<boolean>;
+  areEnabled(params: AreEnabledParams): Promise<boolean[]>;
+  getConfig<T>(params: GetConfigParams<T>): Promise<T | undefined>;
   shutdown(): Promise<void>;
-}
-
-export interface GetConfigSyncParams<T> {
-  key: string;
-  fallback: T;
-  context?: FeatureContext;
 }
 
 export interface FeatureProvider {
@@ -43,9 +53,9 @@ export interface FeatureProvider {
   initialize(): Promise<void>;
   isEnabledSync(params: IsEnabledSyncParams): boolean;
   areEnabledSync(params: AreEnabledSyncParams): boolean[];
-  getConfigSync<T>(params: GetConfigSyncParams<T>): T;
-  isEnabled(params: IsEnabledSyncParams): Promise<boolean>;
-  areEnabled(params: AreEnabledSyncParams): Promise<boolean[]>;
-  getConfig<T>(params: GetConfigSyncParams<T>): Promise<T>;
+  getConfigSync<T>(params: GetConfigSyncParams<T>): T | undefined;
+  isEnabled(params: IsEnabledParams): Promise<boolean>;
+  areEnabled(params: AreEnabledParams): Promise<boolean[]>;
+  getConfig<T>(params: GetConfigParams<T>): Promise<T | undefined>;
   shutdown(): Promise<void>;
 }

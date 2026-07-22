@@ -42,7 +42,7 @@ export const statsigProvider = (config: StatsigProviderConfig): FeatureProvider 
       const statsigUser = mapContextToStatsigUser(context);
       return flags.map((flag: string): boolean => Statsig.checkGate(statsigUser, flag));
     },
-    getConfigSync: <T>({ key, context, fallback }: GetConfigSyncParams<T>): T => {
+    getConfigSync: <T>({ key, context, fallback }: GetConfigSyncParams<T>): T | undefined => {
       const statsigUser = mapContextToStatsigUser(context);
       return (Statsig.getConfig(statsigUser, key).value as T) ?? fallback;
     },
@@ -58,7 +58,7 @@ export const statsigProvider = (config: StatsigProviderConfig): FeatureProvider 
         }),
       );
     },
-    getConfig: <T>({ key, context, fallback }: GetConfigSyncParams<T>): Promise<T> => {
+    getConfig: <T>({ key, context, fallback }: GetConfigSyncParams<T>): Promise<T | undefined> => {
       const statsigUser = mapContextToStatsigUser(context);
       return Promise.resolve((Statsig.getConfig(statsigUser, key).value as T) ?? fallback);
     },

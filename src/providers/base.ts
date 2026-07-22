@@ -19,7 +19,7 @@ export const baseProvider: FeatureProvider = {
     throw new Error('FeatureProvider: "areEnabledSync" is not implemented');
   },
 
-  getConfigSync<T>(): T {
+  getConfigSync<T>(): T | undefined {
     throw new Error('FeatureProvider: "getConfigSync" is not implemented');
   },
 
@@ -31,7 +31,7 @@ export const baseProvider: FeatureProvider = {
     throw new Error('FeatureProvider: "areEnabled" is not implemented');
   },
 
-  async getConfig<T>(): Promise<T> {
+  async getConfig<T>(): Promise<T | undefined> {
     throw new Error('FeatureProvider: "getConfig" is not implemented');
   },
 };
