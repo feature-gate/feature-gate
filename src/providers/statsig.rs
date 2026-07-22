@@ -73,6 +73,21 @@ impl FeatureProvider for StatsigProvider {
             .map_err(|e| FeatureGateError::EvaluationFailed(e.to_string()))
     }
 
+    fn are_enabled_sync(
+        &self,
+        flags: &[&str],
+        context: Option<FeatureContext>,
+    ) -> Result<Vec<bool>, FeatureGateError> {
+        let user = map_context_to_user(context);
+        flags
+            .iter()
+            .map(|flag| {
+                Statsig::check_gate(&user, flag)
+                    .map_err(|e| FeatureGateError::EvaluationFailed(e.to_string()))
+            })
+            .collect()
+    }
+
     async fn is_enabled(
         &self,
         flag: &str,

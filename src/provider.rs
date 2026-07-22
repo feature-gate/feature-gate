@@ -11,6 +11,11 @@ pub trait FeatureProvider: Send + Sync {
         flag: &str,
         context: Option<FeatureContext>,
     ) -> Result<bool, FeatureGateError>;
+    fn are_enabled_sync(
+        &self,
+        flags: &[&str],
+        context: Option<FeatureContext>,
+    ) -> Result<Vec<bool>, FeatureGateError>;
     async fn is_enabled(
         &self,
         flag: &str,
