@@ -78,9 +78,21 @@ impl FeatureManagementService {
         key: &str,
         context: Option<FeatureContext>,
     ) -> Option<T> {
-        tokio::task::block_in_place(|| {
-            tokio::runtime::Handle::current().block_on(self.get_config::<T>(key, context))
-        })
+        let raw = match self.provider.get_config_sync_raw(key, context) {
+            Ok(Some(v)) => v,
+            Ok(None) => return None,
+            Err(e) => {
+                tracing::error!("get_config error for '{}': {}", key, e);
+                return None;
+            }
+        };
+        match serde_json::from_value(raw) {
+            Ok(v) => Some(v),
+            Err(e) => {
+                tracing::error!("get_config deserialization failed for '{}': {}", key, e);
+                None
+            }
+        }
     }
 
     pub async fn shutdown(&self) -> Result<(), FeatureGateError> {
