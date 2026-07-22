@@ -112,14 +112,7 @@ impl FeatureProvider for StatsigProvider {
         flags: &[&str],
         context: Option<FeatureContext>,
     ) -> Result<Vec<bool>, FeatureGateError> {
-        let user = map_context_to_user(context);
-        flags
-            .iter()
-            .map(|flag| {
-                Statsig::check_gate(&user, flag)
-                    .map_err(|e| FeatureGateError::EvaluationFailed(e.to_string()))
-            })
-            .collect()
+        self.are_enabled_sync(flags, context)
     }
 
     async fn get_config_raw(
@@ -127,10 +120,7 @@ impl FeatureProvider for StatsigProvider {
         key: &str,
         context: Option<FeatureContext>,
     ) -> Result<Option<Value>, FeatureGateError> {
-        let user = map_context_to_user(context);
-        let config = Statsig::get_config::<Value>(&user, key)
-            .map_err(|e| FeatureGateError::EvaluationFailed(e.to_string()))?;
-        Ok(config.value)
+        self.get_config_sync_raw(key, context)
     }
 
     async fn shutdown(&self) -> Result<(), FeatureGateError> {

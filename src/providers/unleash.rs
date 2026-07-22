@@ -185,11 +185,7 @@ impl FeatureProvider for UnleashProvider {
         flags: &[&str],
         context: Option<FeatureContext>,
     ) -> Result<Vec<bool>, FeatureGateError> {
-        let ctx = self.map_context(context);
-        Ok(flags
-            .iter()
-            .map(|f| self.client.is_enabled_str(f, Some(&ctx), false))
-            .collect())
+        self.are_enabled_sync(flags, context)
     }
 
     async fn get_config_raw(

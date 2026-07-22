@@ -80,27 +80,24 @@ impl FeatureProvider for MockProvider {
     async fn is_enabled(
         &self,
         flag: &str,
-        _context: Option<FeatureContext>,
+        context: Option<FeatureContext>,
     ) -> Result<bool, FeatureGateError> {
-        Ok(*self.flags.get(flag).unwrap_or(&false))
+        self.is_enabled_sync(flag, context)
     }
 
     async fn are_enabled(
         &self,
         flags: &[&str],
-        _context: Option<FeatureContext>,
+        context: Option<FeatureContext>,
     ) -> Result<Vec<bool>, FeatureGateError> {
-        Ok(flags
-            .iter()
-            .map(|f| *self.flags.get(*f).unwrap_or(&false))
-            .collect())
+        self.are_enabled_sync(flags, context)
     }
 
     async fn get_config_raw(
         &self,
         key: &str,
-        _context: Option<FeatureContext>,
+        context: Option<FeatureContext>,
     ) -> Result<Option<serde_json::Value>, FeatureGateError> {
-        Ok(self.configs.get(key).cloned())
+        self.get_config_sync_raw(key, context)
     }
 }
