@@ -20,11 +20,11 @@ The service also guarantees that your application never crashes due to a feature
 ## Install
 
 ```bash
-# bun
-bun add @feature-gate/core
-
 # npm
 npm install @feature-gate/core
+
+# bun
+bun add @feature-gate/core
 
 # pnpm
 pnpm add @feature-gate/core
@@ -66,9 +66,32 @@ await provider.initialize();
 
 const service = featureManagement(provider);
 
+// Sync (requires provider to be initialized)
+const enabledSync = service.isEnabledSync({
+  flag: 'new-checkout',
+  context: { userId: 'user-123', ip: '1.2.3.4' },
+});
+
+const [checkoutEnabledSync, darkModeEnabledSync] = service.areEnabledSync({
+  flags: ['new-checkout', 'dark-mode'],
+  context: { userId: 'user-123' },
+});
+
+const configSync = service.getConfigSync<{ timeout: number }>({
+  key: 'api-settings',
+  context: { userId: 'user-123' },
+  fallback: { timeout: 5000 },
+});
+
+// Async evaluations
 const enabled = await service.isEnabled({
   flag: 'new-checkout',
   context: { userId: 'user-123', ip: '1.2.3.4' },
+});
+
+const [checkoutEnabled, darkModeEnabled] = await service.areEnabled({
+  flags: ['new-checkout', 'dark-mode'],
+  context: { userId: 'user-123' },
 });
 
 const config = await service.getConfig<{ timeout: number }>({
