@@ -1,3 +1,5 @@
+import crypto from "node:crypto";
+
 import Statsig, { type StatsigUser } from 'statsig-node';
 
 import type {
@@ -18,7 +20,7 @@ const mapContextToStatsigUser = (ctx?: FeatureContext): StatsigUser => {
     custom: ctx?.properties,
     customIDs: ctx?.sessionId ? { sessionId: ctx.sessionId } : {},
     ip: ctx?.ip,
-    userID: ctx?.userId,
+    userID: ctx?.userId ?? crypto.randomUUIDv7(),
   };
 };
 
