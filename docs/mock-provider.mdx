@@ -81,3 +81,60 @@ Both fields default to empty objects when omitted.
 | `shutdown()` | Resolves immediately (no-op). |
 
 Missing flags resolve to `false`. Missing configs resolve to the provided `fallback`.
+
+## Testing Patterns
+
+### Test each flag state independently
+
+Create one `mockProvider` per test case (or `beforeEach`) to keep tests isolated and avoid shared state:
+
+```typescript
+import { describe, it, expect, beforeEach } from 'vitest';
+import { featureManagement, mockProvider } from '@feature-gate/core';
+
+describe('checkout page', () => {
+  it('shows new checkout when flag is on', async () => {
+    const provider = mockProvider({ flags: { 'new-checkout': true } });
+    await provider.initialize();
+    const service = featureManagement(provider);
+
+    expect(service.isEnabledSync({ flag: 'new-checkout' })).toBe(true);
+  });
+
+  it('shows legacy checkout when flag is off', async () => {
+    const provider = mockProvider({ flags: { 'new-checkout': false } });
+    await provider.initialize();
+    const service = featureManagement(provider);
+
+    expect(service.isEnabledSync({ flag: 'new-checkout' })).toBe(false);
+  });
+});
+```
+
+### Test config-driven behavior
+
+```typescript
+it('applies remote timeout config', async () => {
+  const provider = mockProvider({ configs: { 'request-timeout-ms': 3000 } });
+  await provider.initialize();
+  const service = featureManagement(provider);
+
+  const timeout = service.getConfigSync({ key: 'request-timeout-ms', fallback: 5000 });
+  expect(timeout).toBe(3000);
+});
+```
+
+### Test the fallback path
+
+Omit a flag or config key to verify your code handles the off/missing case correctly:
+
+```typescript
+it('falls back to default timeout when config is absent', async () => {
+  const provider = mockProvider(); // no configs
+  await provider.initialize();
+  const service = featureManagement(provider);
+
+  const timeout = service.getConfigSync({ key: 'request-timeout-ms', fallback: 5000 });
+  expect(timeout).toBe(5000);
+});
+```

@@ -6,6 +6,17 @@
 A TypeScript library that gives you a single, consistent API to evaluate feature flags and read remote config values — no matter which backend you use.
 </p>
 
+## Why
+
+Every feature flag platform has its own SDK with different initialization patterns, context shapes, and error behaviors. Swapping providers means rewriting every flag check in your application.
+
+`@feature-gate/core` solves this with a two-layer design:
+
+- **Provider** — a thin adapter that speaks to a specific backend (Statsig, Unleash, your own, or an in-memory mock).
+- **FeatureManagementService** — a stable, provider-agnostic API that your application code calls. Swap the provider at startup; the rest of your code stays unchanged.
+
+The service also guarantees that your application never crashes due to a feature flag failure. Every error is caught internally — a failed flag check returns `false`, a failed config read returns your `fallback`. Safe by default.
+
 ## Install
 
 ```bash
@@ -36,7 +47,7 @@ Each provider also requires its own peer dependency:
 ## Quick Example
 
 ```typescript
-import { featureManagement, statsigProvider } from '@feature-gate/core';
+import { featureManagement, unleashProvider, statsigProvider } from '@feature-gate/core';
 
 const provider = unleashProvider({
   url: 'https://unleash.example.com/api',

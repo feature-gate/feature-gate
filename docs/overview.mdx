@@ -8,12 +8,41 @@ sidebar_label: Overview
 
 `@feature-gate/core` is a TypeScript library that provides a unified interface for evaluating feature flags and reading remote configuration values. It works with multiple backend providers and exposes both synchronous and asynchronous methods.
 
-The library is designed around two interfaces:
+## Architecture
 
-- **`FeatureProvider`** — the adapter you plug in (Statsig, Unleash, Mock, or your own).
-- **`FeatureManagementService`** — the stable API your application code calls. Created by passing a provider to `featureManagement()`.
+The library is built around a strict two-layer separation:
 
-All provider errors are caught internally. A failed flag check returns `false`; a failed config read returns `undefined` (or your `fallback`). Your application never crashes because a feature flag call threw.
+```
+┌─────────────────────────────────────────┐
+│         Your application code           │
+│                                         │
+│   service.isEnabled(...)                │
+│   service.getConfig(...)                │
+└──────────────┬──────────────────────────┘
+               │  FeatureManagementService
+               │  (stable, provider-agnostic)
+┌──────────────▼──────────────────────────┐
+│              Provider layer             │
+│                                         │
+│   StatsigProvider / UnleashProvider /   │
+│   MockProvider / your own adapter       │
+└──────────────┬──────────────────────────┘
+               │
+        External service / in-memory
+```
+
+- **`FeatureProvider`** — the adapter you plug in. It speaks to a specific backend (Statsig, Unleash, an in-memory mock, or your own HTTP API). You initialize it once at startup; it owns the connection, the cache, and the background refresh loop.
+- **`FeatureManagementService`** — the stable API your application code calls, created by passing an initialized provider to `featureManagement()`. It is completely decoupled from the backend. Swapping providers only requires changing the adapter at startup — no application code changes.
+
+## Design Principles
+
+**Safe fallbacks.** All provider errors are caught internally. A failed flag check returns `false`; a failed config read returns `undefined` (or your `fallback`). The service also returns safe values when the provider was not initialized. Your application never crashes because a feature flag call threw.
+
+**Explicit lifecycle.** The provider must be initialized before you create the service. This makes the startup sequence visible and deterministic — authentication, initial rule download, and background refresh setup all happen in `provider.initialize()`. The service exposes `shutdown()` to cleanly close connections and stop background processes at exit.
+
+**Contextual evaluation.** Every flag and config call accepts an optional `FeatureContext`. Providers use it to run segmentation rules and deliver personalized evaluations — by user, session, IP, environment, or any custom property — without any changes to the service API.
+
+**Sync and async variants.** Each method exists in both forms. Sync reads the last-cached state immediately (no I/O, never blocks). Async forces a fresh evaluation against the upstream source, accepting the latency. Pick the right tool for each call site.
 
 ## Installation
 
@@ -84,7 +113,47 @@ Every method has both a sync and an async variant:
 | `areEnabledSync` | `areEnabled` |
 | `getConfigSync` | `getConfig` |
 
-Sync methods use data already cached from the last fetch. Use the async variants when you need the freshest possible evaluation. Both variants are safe to call — errors return fallback values and are logged internally.
+**Sync** methods resolve immediately from the in-memory state the provider last fetched. They never do I/O, so they are safe to call in hot paths (middleware, render loops, tight request handlers). The tradeoff is that values may lag behind the latest server-side rules by up to one refresh interval.
+
+**Async** methods force a fresh evaluation against the upstream source. Use them when you need the most current rules — for example, on a critical entitlement check where stale data could grant or deny access incorrectly. They carry the latency of a network round-trip.
+
+Both variants are safe to call even if the provider failed or was never initialized — errors return fallback values internally.
+
+## Lifecycle
+
+The expected startup and shutdown pattern is:
+
+```typescript
+// 1. Create and initialize the provider (authenticates, fetches initial rules)
+const provider = statsigProvider({ serverSecret: process.env.STATSIG_SERVER_SECRET! });
+await provider.initialize();
+
+// 2. Create the service (synchronous — provider must already be initialized)
+const service = featureManagement(provider);
+
+// 3. Use the service throughout your application lifetime
+const enabled = service.isEnabledSync({ flag: 'new-checkout', context: { userId: 'u-1' } });
+
+// 4. Shut down cleanly at exit (closes connections, stops background refresh)
+process.on('SIGTERM', async () => {
+  await service.shutdown();
+  process.exit(0);
+});
+```
+
+If `provider.initialize()` throws, let the error propagate so the calling code knows setup failed. Do not create the service from an un-initialized provider — all calls will return safe fallbacks, which is valid but means you are silently operating with no real data.
+
+## Testing
+
+For unit and integration tests, use the [Mock Provider](./mock-provider). It is in-memory, requires no network or credentials, and lets you define exact flag and config values per test case.
+
+```typescript
+import { featureManagement, mockProvider } from '@feature-gate/core';
+
+const provider = mockProvider({ flags: { 'new-checkout': true } });
+await provider.initialize();
+const service = featureManagement(provider);
+```
 
 ## Available Providers
 
