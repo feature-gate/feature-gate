@@ -69,6 +69,14 @@ impl FeatureProvider for MockProvider {
             .collect())
     }
 
+    fn get_config_sync_raw(
+        &self,
+        key: &str,
+        _context: Option<FeatureContext>,
+    ) -> Result<Option<serde_json::Value>, FeatureGateError> {
+        Ok(self.configs.get(key).cloned())
+    }
+
     async fn is_enabled(
         &self,
         flag: &str,

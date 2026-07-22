@@ -146,6 +146,23 @@ impl FeatureProvider for UnleashProvider {
             .collect())
     }
 
+    fn get_config_sync_raw(
+        &self,
+        key: &str,
+        context: Option<FeatureContext>,
+    ) -> Result<Option<serde_json::Value>, FeatureGateError> {
+        let ctx = self.map_context(context);
+        let variant = self.client.get_variant_str(key, &ctx);
+        if variant.enabled {
+            if let Some(value) = variant.payload.get("value") {
+                let parsed = serde_json::from_str(value)
+                    .map_err(|e| FeatureGateError::EvaluationFailed(e.to_string()))?;
+                return Ok(Some(parsed));
+            }
+        }
+        Ok(None)
+    }
+
     async fn is_enabled(
         &self,
         flag: &str,

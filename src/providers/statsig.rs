@@ -88,6 +88,17 @@ impl FeatureProvider for StatsigProvider {
             .collect()
     }
 
+    fn get_config_sync_raw(
+        &self,
+        key: &str,
+        context: Option<FeatureContext>,
+    ) -> Result<Option<serde_json::Value>, FeatureGateError> {
+        let user = map_context_to_user(context);
+        let config = Statsig::get_config::<Value>(&user, key)
+            .map_err(|e| FeatureGateError::EvaluationFailed(e.to_string()))?;
+        Ok(config.value)
+    }
+
     async fn is_enabled(
         &self,
         flag: &str,
