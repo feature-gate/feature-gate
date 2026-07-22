@@ -1,6 +1,21 @@
-# feature-gate-core
+<h1 align="center">
+  <code>feature-gate-core</code>
+</h1>
 
+<p align="center">
 A Rust library providing a single, consistent, and safe API to evaluate feature flags and read remote configuration values regardless of the underlying backend.
+</p>
+
+## Why
+
+Every feature flag platform has its own Rust SDK with different initialization patterns, context shapes, and error behaviors. Swapping providers means rewriting every flag check in your application.
+
+`feature-gate-core` solves this with a two-layer design:
+
+- **Provider** — a thin adapter that implements `FeatureProvider` and speaks to a specific backend (Statsig, Unleash, your own, or an in-memory mock for tests).
+- **FeatureManagementService** — a stable, provider-agnostic API that your application code calls. Swap the provider at startup; the rest of your code stays unchanged.
+
+The service guarantees your application never panics due to a feature flag failure. Every error is caught internally — a failed flag check returns `false`, a failed config read returns `None`. Safe by default.
 
 ## Features
 
