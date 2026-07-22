@@ -154,9 +154,18 @@ impl FeatureProvider for UnleashProvider {
         let ctx = self.map_context(context);
         let variant = self.client.get_variant_str(key, &ctx);
         if variant.enabled {
-            if let Some(value) = variant.payload.get("value") {
-                let parsed = serde_json::from_str(value)
-                    .map_err(|e| FeatureGateError::EvaluationFailed(e.to_string()))?;
+            if let (Some(payload_type), Some(value)) =
+                (variant.payload.get("type"), variant.payload.get("value"))
+            {
+                let parsed = match payload_type.as_str() {
+                    "json" => serde_json::from_str(value)
+                        .map_err(|e| FeatureGateError::EvaluationFailed(e.to_string()))?,
+                    "number" => value
+                        .parse::<f64>()
+                        .map(serde_json::Value::from)
+                        .map_err(|e| FeatureGateError::EvaluationFailed(e.to_string()))?,
+                    _ => serde_json::Value::String(value.clone()),
+                };
                 return Ok(Some(parsed));
             }
         }
@@ -188,16 +197,7 @@ impl FeatureProvider for UnleashProvider {
         key: &str,
         context: Option<FeatureContext>,
     ) -> Result<Option<serde_json::Value>, FeatureGateError> {
-        let ctx = self.map_context(context);
-        let variant = self.client.get_variant_str(key, &ctx);
-        if variant.enabled {
-            if let Some(value) = variant.payload.get("value") {
-                let parsed = serde_json::from_str(value)
-                    .map_err(|e| FeatureGateError::EvaluationFailed(e.to_string()))?;
-                return Ok(Some(parsed));
-            }
-        }
-        Ok(None)
+        self.get_config_sync_raw(key, context)
     }
 
     async fn shutdown(&self) -> Result<(), FeatureGateError> {
