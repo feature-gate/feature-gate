@@ -1,0 +1,13 @@
+use async_trait::async_trait;
+use crate::error::FeatureGateError;
+use crate::types::FeatureContext;
+
+#[async_trait]
+pub trait FeatureProvider: Send + Sync {
+    fn is_initialized(&self) -> bool;
+    async fn initialize(&self) -> Result<(), FeatureGateError>;
+    async fn is_enabled(&self, flag: &str, context: Option<FeatureContext>) -> Result<bool, FeatureGateError>;
+    async fn are_enabled(&self, flags: &[&str], context: Option<FeatureContext>) -> Result<Vec<bool>, FeatureGateError>;
+    async fn get_config_raw(&self, key: &str, context: Option<FeatureContext>) -> Result<Option<serde_json::Value>, FeatureGateError>;
+    async fn shutdown(&self) -> Result<(), FeatureGateError> { Ok(()) }
+}
