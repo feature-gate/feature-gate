@@ -1,8 +1,8 @@
-use std::collections::HashMap;
-use async_trait::async_trait;
 use crate::error::FeatureGateError;
 use crate::provider::FeatureProvider;
 use crate::types::FeatureContext;
+use async_trait::async_trait;
+use std::collections::HashMap;
 
 pub struct MockProvider {
     flags: HashMap<String, bool>,
@@ -33,25 +33,47 @@ impl MockProviderBuilder {
     }
 
     pub async fn build_and_init(self) -> Result<MockProvider, FeatureGateError> {
-        Ok(MockProvider { flags: self.flags, configs: self.configs })
+        Ok(MockProvider {
+            flags: self.flags,
+            configs: self.configs,
+        })
     }
 }
 
 #[async_trait]
 impl FeatureProvider for MockProvider {
-    fn is_initialized(&self) -> bool { true }
+    fn is_initialized(&self) -> bool {
+        true
+    }
 
-    async fn initialize(&self) -> Result<(), FeatureGateError> { Ok(()) }
+    async fn initialize(&self) -> Result<(), FeatureGateError> {
+        Ok(())
+    }
 
-    async fn is_enabled(&self, flag: &str, _context: Option<FeatureContext>) -> Result<bool, FeatureGateError> {
+    async fn is_enabled(
+        &self,
+        flag: &str,
+        _context: Option<FeatureContext>,
+    ) -> Result<bool, FeatureGateError> {
         Ok(*self.flags.get(flag).unwrap_or(&false))
     }
 
-    async fn are_enabled(&self, flags: &[&str], _context: Option<FeatureContext>) -> Result<Vec<bool>, FeatureGateError> {
-        Ok(flags.iter().map(|f| *self.flags.get(*f).unwrap_or(&false)).collect())
+    async fn are_enabled(
+        &self,
+        flags: &[&str],
+        _context: Option<FeatureContext>,
+    ) -> Result<Vec<bool>, FeatureGateError> {
+        Ok(flags
+            .iter()
+            .map(|f| *self.flags.get(*f).unwrap_or(&false))
+            .collect())
     }
 
-    async fn get_config_raw(&self, key: &str, _context: Option<FeatureContext>) -> Result<Option<serde_json::Value>, FeatureGateError> {
+    async fn get_config_raw(
+        &self,
+        key: &str,
+        _context: Option<FeatureContext>,
+    ) -> Result<Option<serde_json::Value>, FeatureGateError> {
         Ok(self.configs.get(key).cloned())
     }
 }

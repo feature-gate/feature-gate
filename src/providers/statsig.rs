@@ -1,10 +1,10 @@
-use std::collections::HashMap;
-use async_trait::async_trait;
-use serde_json::Value;
-use statsig::{Statsig, StatsigOptions, StatsigUser};
 use crate::error::FeatureGateError;
 use crate::provider::FeatureProvider;
 use crate::types::FeatureContext;
+use async_trait::async_trait;
+use serde_json::Value;
+use statsig::{Statsig, StatsigOptions, StatsigUser};
+use std::collections::HashMap;
 
 // ponytail: statsig is a global singleton — only one StatsigProvider may be active per process
 pub struct StatsigProvider;
@@ -22,8 +22,14 @@ pub struct StatsigProviderBuilder {
 }
 
 impl StatsigProviderBuilder {
-    pub fn server_secret(mut self, v: impl Into<String>) -> Self { self.server_secret = Some(v.into()); self }
-    pub fn environment(mut self, v: impl Into<String>) -> Self { self.environment = Some(v.into()); self }
+    pub fn server_secret(mut self, v: impl Into<String>) -> Self {
+        self.server_secret = Some(v.into());
+        self
+    }
+    pub fn environment(mut self, v: impl Into<String>) -> Self {
+        self.environment = Some(v.into());
+        self
+    }
 
     pub async fn build_and_init(self) -> Result<StatsigProvider, FeatureGateError> {
         let secret = self.server_secret.ok_or_else(|| {
@@ -53,21 +59,40 @@ impl FeatureProvider for StatsigProvider {
         Statsig::is_initialized()
     }
 
-    async fn initialize(&self) -> Result<(), FeatureGateError> { Ok(()) }
-
-    async fn is_enabled(&self, flag: &str, context: Option<FeatureContext>) -> Result<bool, FeatureGateError> {
-        let user = map_context_to_user(context);
-        Statsig::check_gate(&user, flag).map_err(|e| FeatureGateError::EvaluationFailed(e.to_string()))
+    async fn initialize(&self) -> Result<(), FeatureGateError> {
+        Ok(())
     }
 
-    async fn are_enabled(&self, flags: &[&str], context: Option<FeatureContext>) -> Result<Vec<bool>, FeatureGateError> {
+    async fn is_enabled(
+        &self,
+        flag: &str,
+        context: Option<FeatureContext>,
+    ) -> Result<bool, FeatureGateError> {
         let user = map_context_to_user(context);
-        flags.iter()
-            .map(|flag| Statsig::check_gate(&user, flag).map_err(|e| FeatureGateError::EvaluationFailed(e.to_string())))
+        Statsig::check_gate(&user, flag)
+            .map_err(|e| FeatureGateError::EvaluationFailed(e.to_string()))
+    }
+
+    async fn are_enabled(
+        &self,
+        flags: &[&str],
+        context: Option<FeatureContext>,
+    ) -> Result<Vec<bool>, FeatureGateError> {
+        let user = map_context_to_user(context);
+        flags
+            .iter()
+            .map(|flag| {
+                Statsig::check_gate(&user, flag)
+                    .map_err(|e| FeatureGateError::EvaluationFailed(e.to_string()))
+            })
             .collect()
     }
 
-    async fn get_config_raw(&self, key: &str, context: Option<FeatureContext>) -> Result<Option<Value>, FeatureGateError> {
+    async fn get_config_raw(
+        &self,
+        key: &str,
+        context: Option<FeatureContext>,
+    ) -> Result<Option<Value>, FeatureGateError> {
         let user = map_context_to_user(context);
         let config = Statsig::get_config::<Value>(&user, key)
             .map_err(|e| FeatureGateError::EvaluationFailed(e.to_string()))?;

@@ -25,11 +25,26 @@ pub struct FeatureContextBuilder {
 }
 
 impl FeatureContextBuilder {
-    pub fn environment(mut self, v: impl Into<String>) -> Self { self.environment = Some(v.into()); self }
-    pub fn ip(mut self, v: impl Into<String>) -> Self { self.ip = Some(v.into()); self }
-    pub fn user_id(mut self, v: impl Into<String>) -> Self { self.user_id = Some(v.into()); self }
-    pub fn session_id(mut self, v: impl Into<String>) -> Self { self.session_id = Some(v.into()); self }
-    pub fn properties(mut self, v: HashMap<String, String>) -> Self { self.properties = Some(v); self }
+    pub fn environment(mut self, v: impl Into<String>) -> Self {
+        self.environment = Some(v.into());
+        self
+    }
+    pub fn ip(mut self, v: impl Into<String>) -> Self {
+        self.ip = Some(v.into());
+        self
+    }
+    pub fn user_id(mut self, v: impl Into<String>) -> Self {
+        self.user_id = Some(v.into());
+        self
+    }
+    pub fn session_id(mut self, v: impl Into<String>) -> Self {
+        self.session_id = Some(v.into());
+        self
+    }
+    pub fn properties(mut self, v: HashMap<String, String>) -> Self {
+        self.properties = Some(v);
+        self
+    }
 
     pub fn build(self) -> FeatureContext {
         FeatureContext {
