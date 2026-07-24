@@ -109,4 +109,4 @@ await service.shutdown();
 
 ## Documentation
 
-Full documentation is available in the [`docs/`](./docs) folder.
+Full documentation is available in the online docs at [feature-gate.github.io/docs/core-js/overview](https://feature-gate.github.io/docs/core-js/overview).

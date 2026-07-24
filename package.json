@@ -4,9 +4,12 @@
   "description": "Core library for feature-gate",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
-  "files": [
-    "dist"
-  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/feature-gate/core-js.git"
+  },
+  "homepage": "https://feature-gate.github.io/docs/core-js/overview",
+  "files": ["dist"],
   "scripts": {
     "build": "tsc",
     "build:watch": "tsc --watch",
@@ -18,10 +21,6 @@
     "lint": "biome lint .",
     "linter-fix": "biome format --write .",
     "check": "biome check --write ."
-  },
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/feature-gate/core-js.git"
   },
   "keywords": [
     "feature-gate",
