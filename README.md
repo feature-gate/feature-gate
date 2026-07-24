@@ -61,12 +61,17 @@ async fn main() -> anyhow::Result<()> {
         .ip("1.2.3.4")
         .build();
 
-    let enabled_async = service.is_enabled("new-checkout", Some(ctx.clone())).await;
-    let enabled_sync = service.is_enabled_sync("new-checkout", Some(ctx.clone()));
+    let enabled_async: bool = service.is_enabled("new-checkout", Some(ctx.clone())).await.unwrap_or(false);
+    let enabled_sync: bool = service.is_enabled_sync("new-checkout", Some(ctx.clone())).unwrap_or(false);
 
-    let flags_to_check = &["new-checkout", "dark-mode", "beta-search"];
-    let results_async: Vec<bool> = service.are_enabled(flags_to_check, Some(ctx.clone())).await;
-    let results_sync: Vec<bool> = service.are_enabled_sync(flags_to_check, Some(ctx.clone()));
+    let flags = &["new-checkout", "dark-mode", "beta-search"];
+    let results_async: Vec<bool> = service
+        .are_enabled(flags, Some(ctx.clone()))
+        .await
+        .unwrap_or_else(|_| vec![false; flags.len()]);
+    let results_sync: Vec<bool> = service
+        .are_enabled_sync(flags, Some(ctx.clone()))
+        .unwrap_or_else(|_| vec![false; flags.len()]);
 
     let fallback_config = ApiSettings { timeout: 5000, retries: 3 };
     let config_async: ApiSettings = service

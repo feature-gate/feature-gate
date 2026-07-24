@@ -15,24 +15,20 @@ impl FeatureManagementService {
         }
     }
 
-    pub fn is_enabled_sync(&self, flag: &str, context: Option<FeatureContext>) -> bool {
-        match self.provider.is_enabled_sync(flag, context) {
-            Ok(v) => v,
-            Err(e) => {
-                tracing::error!("is_enabled error for '{}': {}", flag, e);
-                false
-            }
-        }
+    pub fn is_enabled_sync(
+        &self,
+        flag: &str,
+        context: Option<FeatureContext>,
+    ) -> Result<bool, FeatureGateError> {
+        self.provider.is_enabled_sync(flag, context)
     }
 
-    pub fn are_enabled_sync(&self, flags: &[&str], context: Option<FeatureContext>) -> Vec<bool> {
-        match self.provider.are_enabled_sync(flags, context) {
-            Ok(v) => v,
-            Err(e) => {
-                tracing::error!("are_enabled error: {}", e);
-                vec![false; flags.len()]
-            }
-        }
+    pub fn are_enabled_sync(
+        &self,
+        flags: &[&str],
+        context: Option<FeatureContext>,
+    ) -> Result<Vec<bool>, FeatureGateError> {
+        self.provider.are_enabled_sync(flags, context)
     }
 
     pub fn get_config_sync<T: DeserializeOwned>(
@@ -57,24 +53,20 @@ impl FeatureManagementService {
         }
     }
 
-    pub async fn is_enabled(&self, flag: &str, context: Option<FeatureContext>) -> bool {
-        match self.provider.is_enabled(flag, context).await {
-            Ok(v) => v,
-            Err(e) => {
-                tracing::error!("is_enabled error for '{}': {}", flag, e);
-                false
-            }
-        }
+    pub async fn is_enabled(
+        &self,
+        flag: &str,
+        context: Option<FeatureContext>,
+    ) -> Result<bool, FeatureGateError> {
+        self.provider.is_enabled(flag, context).await
     }
 
-    pub async fn are_enabled(&self, flags: &[&str], context: Option<FeatureContext>) -> Vec<bool> {
-        match self.provider.are_enabled(flags, context).await {
-            Ok(v) => v,
-            Err(e) => {
-                tracing::error!("are_enabled error: {}", e);
-                vec![false; flags.len()]
-            }
-        }
+    pub async fn are_enabled(
+        &self,
+        flags: &[&str],
+        context: Option<FeatureContext>,
+    ) -> Result<Vec<bool>, FeatureGateError> {
+        self.provider.are_enabled(flags, context).await
     }
 
     pub async fn get_config<T: DeserializeOwned>(
