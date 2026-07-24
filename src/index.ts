@@ -41,7 +41,7 @@ export type {
   IsEnabledSyncParams,
 } from './types';
 
-const log = pino({ level: 'error' });
+const log = pino({ level: process.env.FEAT_GATE_LOG_LEVEL ?? 'error' });
 
 export const featureManagement = (provider: FeatureProvider): FeatureManagementService => {
   return {
