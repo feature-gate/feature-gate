@@ -46,7 +46,10 @@ const log = pino({ level: process.env.FEAT_GATE_LOG_LEVEL ?? 'error' });
 export const featureManagement = (provider: FeatureProvider): FeatureManagementService => {
   return {
     isEnabledSync: ({ flag, context }: IsEnabledSyncParams): boolean => {
-      if (!provider.initialized) return false;
+      if (!provider.initialized) {
+        log.warn({ flag }, 'FLAG_CHECK_SKIPPED_PROVIDER_NOT_INITIALIZED');
+        return false;
+      }
       try {
         return provider.isEnabledSync({ flag, context });
       } catch (error) {
@@ -55,7 +58,10 @@ export const featureManagement = (provider: FeatureProvider): FeatureManagementS
       }
     },
     areEnabledSync: ({ flags, context }: AreEnabledSyncParams): boolean[] => {
-      if (!provider.initialized) return flags.map(() => false);
+      if (!provider.initialized) {
+        log.warn({ flags }, 'FLAG_CHECK_SKIPPED_PROVIDER_NOT_INITIALIZED');
+        return flags.map(() => false);
+      }
       try {
         return provider.areEnabledSync({ flags, context });
       } catch (error) {
@@ -64,7 +70,10 @@ export const featureManagement = (provider: FeatureProvider): FeatureManagementS
       }
     },
     getConfigSync: <T>({ key, context, fallback }: GetConfigSyncParams<T>): T | undefined => {
-      if (!provider.initialized) return fallback;
+      if (!provider.initialized) {
+        log.warn({ key }, 'CONFIG_READ_SKIPPED_PROVIDER_NOT_INITIALIZED');
+        return fallback;
+      }
       try {
         return provider.getConfigSync({ key, context, fallback: fallback as T });
       } catch (error) {
@@ -73,7 +82,10 @@ export const featureManagement = (provider: FeatureProvider): FeatureManagementS
       }
     },
     isEnabled: async ({ flag, context }: IsEnabledParams): Promise<boolean> => {
-      if (!provider.initialized) return false;
+      if (!provider.initialized) {
+        log.warn({ flag }, 'FLAG_CHECK_SKIPPED_PROVIDER_NOT_INITIALIZED');
+        return false;
+      }
       try {
         return await provider.isEnabled({ flag, context });
       } catch (error) {
@@ -82,7 +94,10 @@ export const featureManagement = (provider: FeatureProvider): FeatureManagementS
       }
     },
     areEnabled: async ({ flags, context }: AreEnabledParams): Promise<boolean[]> => {
-      if (!provider.initialized) return flags.map(() => false);
+      if (!provider.initialized) {
+        log.warn({ flags }, 'FLAG_CHECK_SKIPPED_PROVIDER_NOT_INITIALIZED');
+        return flags.map(() => false);
+      }
       try {
         return await provider.areEnabled({ flags, context });
       } catch (error) {
@@ -91,7 +106,10 @@ export const featureManagement = (provider: FeatureProvider): FeatureManagementS
       }
     },
     getConfig: async <T>({ key, context, fallback }: GetConfigParams<T>): Promise<T | undefined> => {
-      if (!provider.initialized) return fallback;
+      if (!provider.initialized) {
+        log.warn({ key }, 'CONFIG_READ_SKIPPED_PROVIDER_NOT_INITIALIZED');
+        return fallback;
+      }
       try {
         return await provider.getConfig({ key, context, fallback: fallback as T });
       } catch (error) {

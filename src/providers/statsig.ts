@@ -1,4 +1,4 @@
-import crypto from "node:crypto";
+import crypto from 'node:crypto';
 
 import Statsig, { type StatsigUser } from 'statsig-node';
 
