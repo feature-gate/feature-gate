@@ -17,6 +17,10 @@ Every feature flag platform has its own SDK with different initialization patter
 
 The service also guarantees that your application never crashes due to a feature flag failure. Every error is caught internally — a failed flag check returns `false`, a failed config read returns your `fallback`. Safe by default.
 
+## Privacy
+
+`@feature-gate/core` does not collect, store, or send any data on its own. It has no telemetry, no analytics, and no external connections. All network activity comes from the provider SDK you configure — refer to your provider's documentation for details on what data it may transmit.
+
 ## Install
 
 ```bash
