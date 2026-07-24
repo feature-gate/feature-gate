@@ -20,21 +20,25 @@ export interface GetConfigParams<T> {
 
 export interface IsEnabledSyncParams {
   context?: FeatureContext;
+  fallback?: boolean;
   flag: string;
 }
 
 export interface IsEnabledParams {
   context?: FeatureContext;
+  fallback?: boolean;
   flag: string;
 }
 
 export interface AreEnabledSyncParams {
   context?: FeatureContext;
+  fallback?: boolean;
   flags: string[];
 }
 
 export interface AreEnabledParams {
   context?: FeatureContext;
+  fallback?: boolean;
   flags: string[];
 }
 

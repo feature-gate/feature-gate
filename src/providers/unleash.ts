@@ -74,25 +74,25 @@ export const unleashProvider = (config: UnleashProviderConfig): FeatureProvider 
         });
       });
     },
-    isEnabledSync: ({ flag, context }: IsEnabledSyncParams): boolean => {
+    isEnabledSync: ({ flag, context, fallback = false }: IsEnabledSyncParams): boolean => {
       const unleashContext = mapFeatureContextToUnleashContext(context);
-      return client?.isEnabled(flag, unleashContext) ?? false;
+      return client?.isEnabled(flag, unleashContext) ?? fallback;
     },
-    areEnabledSync: ({ flags, context }: AreEnabledSyncParams): boolean[] => {
+    areEnabledSync: ({ flags, context, fallback = false }: AreEnabledSyncParams): boolean[] => {
       const unleashContext = mapFeatureContextToUnleashContext(context);
 
-      return flags.map((flag: string) => client?.isEnabled(flag, unleashContext) ?? false);
+      return flags.map((flag: string) => client?.isEnabled(flag, unleashContext) ?? fallback);
     },
     getConfigSync: <T>(params: GetConfigSyncParams<T>): T | undefined => {
       return resolveConfig(client, params);
     },
-    isEnabled: ({ flag, context }: IsEnabledSyncParams): Promise<boolean> => {
+    isEnabled: ({ flag, context, fallback = false }: IsEnabledSyncParams): Promise<boolean> => {
       const unleashContext = mapFeatureContextToUnleashContext(context);
-      return Promise.resolve(client?.isEnabled(flag, unleashContext) ?? false);
+      return Promise.resolve(client?.isEnabled(flag, unleashContext) ?? fallback);
     },
-    areEnabled: ({ flags, context }: AreEnabledSyncParams): Promise<boolean[]> => {
+    areEnabled: ({ flags, context, fallback = false }: AreEnabledSyncParams): Promise<boolean[]> => {
       const unleashContext = mapFeatureContextToUnleashContext(context);
-      return Promise.all(flags.map((flag) => Promise.resolve(client?.isEnabled(flag, unleashContext) ?? false)));
+      return Promise.all(flags.map((flag) => Promise.resolve(client?.isEnabled(flag, unleashContext) ?? fallback)));
     },
     getConfig: <T>(params: GetConfigSyncParams<T>): Promise<T | undefined> => {
       return Promise.resolve(resolveConfig(client, params));

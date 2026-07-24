@@ -35,8 +35,8 @@ export type {
   FeatureContext,
   FeatureManagementService,
   FeatureProvider,
-  GetConfigSyncParams,
   GetConfigParams,
+  GetConfigSyncParams,
   IsEnabledParams,
   IsEnabledSyncParams,
 } from './types';
@@ -45,28 +45,28 @@ const log = pino({ level: process.env.FEAT_GATE_LOG_LEVEL ?? 'warn' });
 
 export const featureManagement = (provider: FeatureProvider): FeatureManagementService => {
   return {
-    isEnabledSync: ({ flag, context }: IsEnabledSyncParams): boolean => {
+    isEnabledSync: ({ flag, context, fallback = false }: IsEnabledSyncParams): boolean => {
       if (!provider.initialized) {
         log.warn({ flag }, 'FLAG_CHECK_SKIPPED_PROVIDER_NOT_INITIALIZED');
-        return false;
+        return fallback;
       }
       try {
-        return provider.isEnabledSync({ flag, context });
+        return provider.isEnabledSync({ flag, context, fallback });
       } catch (error) {
         log.error({ error, flag }, 'FLAG_EVALUATION_FAILED');
-        return false;
+        return fallback;
       }
     },
-    areEnabledSync: ({ flags, context }: AreEnabledSyncParams): boolean[] => {
+    areEnabledSync: ({ flags, context, fallback = false }: AreEnabledSyncParams): boolean[] => {
       if (!provider.initialized) {
         log.warn({ flags }, 'FLAG_CHECK_SKIPPED_PROVIDER_NOT_INITIALIZED');
-        return flags.map(() => false);
+        return flags.map(() => fallback);
       }
       try {
-        return provider.areEnabledSync({ flags, context });
+        return provider.areEnabledSync({ flags, context, fallback });
       } catch (error) {
         log.error({ error, flags }, 'FLAGS_EVALUATION_FAILED');
-        return flags.map(() => false);
+        return flags.map(() => fallback);
       }
     },
     getConfigSync: <T>({ key, context, fallback }: GetConfigSyncParams<T>): T | undefined => {
@@ -81,28 +81,28 @@ export const featureManagement = (provider: FeatureProvider): FeatureManagementS
         return fallback;
       }
     },
-    isEnabled: async ({ flag, context }: IsEnabledParams): Promise<boolean> => {
+    isEnabled: async ({ flag, context, fallback = false }: IsEnabledParams): Promise<boolean> => {
       if (!provider.initialized) {
         log.warn({ flag }, 'FLAG_CHECK_SKIPPED_PROVIDER_NOT_INITIALIZED');
-        return false;
+        return fallback;
       }
       try {
-        return await provider.isEnabled({ flag, context });
+        return await provider.isEnabled({ flag, context, fallback });
       } catch (error) {
         log.error({ error, flag }, 'FLAG_EVALUATION_FAILED');
-        return false;
+        return fallback;
       }
     },
-    areEnabled: async ({ flags, context }: AreEnabledParams): Promise<boolean[]> => {
+    areEnabled: async ({ flags, context, fallback = false }: AreEnabledParams): Promise<boolean[]> => {
       if (!provider.initialized) {
         log.warn({ flags }, 'FLAG_CHECK_SKIPPED_PROVIDER_NOT_INITIALIZED');
-        return flags.map(() => false);
+        return flags.map(() => fallback);
       }
       try {
-        return await provider.areEnabled({ flags, context });
+        return await provider.areEnabled({ flags, context, fallback });
       } catch (error) {
         log.error({ error, flags }, 'FLAGS_EVALUATION_FAILED');
-        return flags.map(() => false);
+        return flags.map(() => fallback);
       }
     },
     getConfig: async <T>({ key, context, fallback }: GetConfigParams<T>): Promise<T | undefined> => {
