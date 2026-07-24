@@ -1,7 +1,7 @@
 {
   "name": "@feature-gate/core",
   "version": "0.1.0-beta.2",
-  "description": "Core library for feature-gate",
+  "description": "Unified, provider-agnostic API for feature flags and remote config across backends like Statsig, Unleash, and mocks.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "repository": {
