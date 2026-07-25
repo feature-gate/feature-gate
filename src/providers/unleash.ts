@@ -87,59 +87,26 @@ export const unleashProvider = (config: UnleashProviderConfig): FeatureProvider 
         client.start().catch(handleError);
       });
     },
-    isEnabledSync: ({ flag, context, fallback = false }: IsEnabledSyncParams): boolean => {
-      if (context) {
-        client.updateContext(mapFeatureContextToUnleashContext(context));
-      }
+    isEnabledSync: ({ flag, fallback = false }: IsEnabledSyncParams): boolean => {
       return client.isEnabled(flag) ?? fallback;
     },
-    areEnabledSync: ({ flags, context, fallback = false }: AreEnabledSyncParams): boolean[] => {
-      if (context) {
-        client.updateContext(mapFeatureContextToUnleashContext(context));
-      }
-
+    areEnabledSync: ({ flags, fallback = false }: AreEnabledSyncParams): boolean[] => {
       return flags.map((flag: string) => client.isEnabled(flag) ?? fallback);
     },
-    getConfigSync: <T>({
-      key,
-      context,
-      fallback,
-    }: GetConfigSyncParams<T>): T | undefined => {
-      if (context) {
-        client.updateContext(mapFeatureContextToUnleashContext(context));
-      }
+    getConfigSync: <T>({ key, fallback }: GetConfigSyncParams<T>): T | undefined => {
       const variant = client.getVariant(key);
       return resolveConfig(variant, fallback);
     },
-    isEnabled: async ({
-      flag,
-      context,
-      fallback = false,
-    }: IsEnabledSyncParams): Promise<boolean> => {
-      if (context) {
-        await client.updateContext(mapFeatureContextToUnleashContext(context));
-      }
+    isEnabled: async ({ flag, fallback = false }: IsEnabledSyncParams): Promise<boolean> => {
       return client.isEnabled(flag) ?? fallback;
     },
     areEnabled: async ({
       flags,
-      context,
       fallback = false,
     }: AreEnabledSyncParams): Promise<boolean[]> => {
-      if (context) {
-        await client.updateContext(mapFeatureContextToUnleashContext(context));
-      }
-
       return flags.map((flag: string) => client.isEnabled(flag) ?? fallback);
     },
-    getConfig: async <T>({
-      key,
-      context,
-      fallback,
-    }: GetConfigSyncParams<T>): Promise<T | undefined> => {
-      if (context) {
-        await client.updateContext(mapFeatureContextToUnleashContext(context));
-      }
+    getConfig: async <T>({ key, fallback }: GetConfigSyncParams<T>): Promise<T | undefined> => {
       const variant = client.getVariant(key);
       return resolveConfig(variant, fallback);
     },

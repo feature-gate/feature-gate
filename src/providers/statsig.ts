@@ -38,32 +38,22 @@ export const statsigProvider = (config: StatsigProviderConfig): FeatureProvider 
       await client.initializeAsync();
       initialized = true;
     },
-    isEnabledSync: ({ flag, context }: IsEnabledSyncParams): boolean => {
-      client.updateUserSync(mapContextToStatsigUser(context));
+    isEnabledSync: ({ flag }: IsEnabledSyncParams): boolean => {
       return client.checkGate(flag);
     },
-    areEnabledSync: ({ flags, context }: AreEnabledSyncParams): boolean[] => {
-      client.updateUserSync(mapContextToStatsigUser(context));
+    areEnabledSync: ({ flags }: AreEnabledSyncParams): boolean[] => {
       return flags.map((flag: string): boolean => client.checkGate(flag));
     },
-    getConfigSync: <T>({ key, context, fallback }: GetConfigSyncParams<T>): T | undefined => {
-      client.updateUserSync(mapContextToStatsigUser(context));
+    getConfigSync: <T>({ key, fallback }: GetConfigSyncParams<T>): T | undefined => {
       return (client.getDynamicConfig(key).value as T) ?? fallback;
     },
-    isEnabled: async ({ flag, context }: IsEnabledSyncParams): Promise<boolean> => {
-      await client.updateUserAsync(mapContextToStatsigUser(context));
+    isEnabled: async ({ flag }: IsEnabledSyncParams): Promise<boolean> => {
       return client.checkGate(flag);
     },
-    areEnabled: async ({ flags, context }: AreEnabledSyncParams): Promise<boolean[]> => {
-      await client.updateUserAsync(mapContextToStatsigUser(context));
+    areEnabled: async ({ flags }: AreEnabledSyncParams): Promise<boolean[]> => {
       return flags.map((flag: string): boolean => client.checkGate(flag));
     },
-    getConfig: async <T>({
-      key,
-      context,
-      fallback,
-    }: GetConfigSyncParams<T>): Promise<T | undefined> => {
-      await client.updateUserAsync(mapContextToStatsigUser(context));
+    getConfig: async <T>({ key, fallback }: GetConfigSyncParams<T>): Promise<T | undefined> => {
       return (client.getDynamicConfig(key).value as T) ?? fallback;
     },
     updateContext: async (context: FeatureContext): Promise<void> => {

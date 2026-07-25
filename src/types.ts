@@ -7,37 +7,31 @@ export interface FeatureContext {
 }
 
 export interface GetConfigSyncParams<T> {
-  context?: FeatureContext;
   fallback?: T;
   key: string;
 }
 
 export interface GetConfigParams<T> {
-  context?: FeatureContext;
   fallback?: T;
   key: string;
 }
 
 export interface IsEnabledSyncParams {
-  context?: FeatureContext;
   fallback?: boolean;
   flag: string;
 }
 
 export interface IsEnabledParams {
-  context?: FeatureContext;
   fallback?: boolean;
   flag: string;
 }
 
 export interface AreEnabledSyncParams {
-  context?: FeatureContext;
   fallback?: boolean;
   flags: string[];
 }
 
 export interface AreEnabledParams {
-  context?: FeatureContext;
   fallback?: boolean;
   flags: string[];
 }
