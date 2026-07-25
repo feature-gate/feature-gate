@@ -4,7 +4,7 @@ import type {
   GetConfigParams,
   GetConfigSyncParams,
   IsEnabledSyncParams,
-} from '../types';
+} from "../types";
 
 export interface BrowserStorageProviderConfig {
   configs?: Record<string, unknown>;
@@ -17,9 +17,9 @@ interface Store {
   flags: Record<string, boolean>;
 }
 
-const getStorage = (): Pick<Storage, 'getItem' | 'setItem'> => {
+const getStorage = (): Pick<Storage, "getItem" | "setItem"> => {
   try {
-    if (typeof globalThis.localStorage !== 'undefined') {
+    if (typeof globalThis.localStorage !== "undefined") {
       return globalThis.localStorage;
     }
   } catch {
@@ -35,9 +35,9 @@ const getStorage = (): Pick<Storage, 'getItem' | 'setItem'> => {
 };
 
 export const browserStorageProvider = (
-  config: BrowserStorageProviderConfig = {},
+  config: BrowserStorageProviderConfig = {}
 ): FeatureProvider => {
-  const key = config.namespace ?? 'feature-gate';
+  const key = config.namespace ?? "feature-gate";
   const storage = getStorage();
   let initialized = false;
 
@@ -62,30 +62,48 @@ export const browserStorageProvider = (
           JSON.stringify({
             configs: config.configs ?? {},
             flags: config.flags ?? {},
-          }),
+          })
         );
       }
       initialized = true;
       return Promise.resolve();
     },
-    isEnabledSync: ({ flag, fallback = false }: IsEnabledSyncParams): boolean => {
+    isEnabledSync: ({
+      flag,
+      fallback = false,
+    }: IsEnabledSyncParams): boolean => {
       return read().flags[flag] ?? fallback;
     },
-    areEnabledSync: ({ flags, fallback = false }: AreEnabledSyncParams): boolean[] => {
+    areEnabledSync: ({
+      flags,
+      fallback = false,
+    }: AreEnabledSyncParams): boolean[] => {
       const store = read();
       return flags.map((flag) => store.flags[flag] ?? fallback);
     },
-    getConfigSync: <T>({ key: configKey, fallback }: GetConfigSyncParams<T>): T | undefined => {
+    getConfigSync: <T>({
+      key: configKey,
+      fallback,
+    }: GetConfigSyncParams<T>): T | undefined => {
       return (read().configs[configKey] as T) ?? fallback;
     },
-    isEnabled: async ({ flag, fallback = false }: IsEnabledSyncParams): Promise<boolean> => {
+    isEnabled: async ({
+      flag,
+      fallback = false,
+    }: IsEnabledSyncParams): Promise<boolean> => {
       return read().flags[flag] ?? fallback;
     },
-    areEnabled: async ({ flags, fallback = false }: AreEnabledSyncParams): Promise<boolean[]> => {
+    areEnabled: async ({
+      flags,
+      fallback = false,
+    }: AreEnabledSyncParams): Promise<boolean[]> => {
       const store = read();
       return flags.map((flag) => store.flags[flag] ?? fallback);
     },
-    getConfig: async <T>({ key: configKey, fallback }: GetConfigParams<T>): Promise<T | undefined> => {
+    getConfig: async <T>({
+      key: configKey,
+      fallback,
+    }: GetConfigParams<T>): Promise<T | undefined> => {
       return (read().configs[configKey] as T) ?? fallback;
     },
     updateContext: async (): Promise<void> => {

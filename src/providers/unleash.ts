@@ -1,4 +1,4 @@
-import { type IVariant, UnleashClient } from 'unleash-proxy-client';
+import { type IVariant, UnleashClient } from "unleash-proxy-client";
 
 import type {
   AreEnabledSyncParams,
@@ -6,7 +6,7 @@ import type {
   FeatureProvider,
   GetConfigSyncParams,
   IsEnabledSyncParams,
-} from '../types';
+} from "../types";
 
 export interface UnleashProviderConfig {
   appName: string;
@@ -17,7 +17,7 @@ export interface UnleashProviderConfig {
 }
 
 const mapFeatureContextToUnleashContext = (
-  ctx?: FeatureContext,
+  ctx?: FeatureContext
 ): Record<string, string | undefined> => ({
   properties: JSON.stringify(ctx?.properties ?? {}),
   remoteAddress: ctx?.ip,
@@ -27,15 +27,15 @@ const mapFeatureContextToUnleashContext = (
 
 const resolveConfig = <T>(
   variant: IVariant | undefined,
-  fallback: T | undefined,
+  fallback: T | undefined
 ): T | undefined => {
   if (!variant?.enabled || !variant.payload) return fallback;
 
   const { type, value } = variant.payload;
   try {
-    if (type === 'json') return JSON.parse(value) as T;
-    if (type === 'string' || type === 'csv') return String(value) as T;
-    if (type === 'number') return Number(value) as T;
+    if (type === "json") return JSON.parse(value) as T;
+    if (type === "string" || type === "csv") return String(value) as T;
+    if (type === "number") return Number(value) as T;
   } catch {
     return fallback;
   }
@@ -43,11 +43,13 @@ const resolveConfig = <T>(
   return fallback;
 };
 
-export const unleashProvider = (config: UnleashProviderConfig): FeatureProvider => {
+export const unleashProvider = (
+  config: UnleashProviderConfig
+): FeatureProvider => {
   const client = new UnleashClient({
     appName: config.appName,
     clientKey: config.clientKey,
-    environment: config.environment ?? 'development',
+    environment: config.environment ?? "development",
     refreshInterval: config.refreshInterval ?? 15_000,
     url: config.url,
   });
@@ -70,16 +72,16 @@ export const unleashProvider = (config: UnleashProviderConfig): FeatureProvider 
         };
 
         const timer = setTimeout(
-          () => reject(new Error('Unleash initialization timeout')),
-          30_000,
+          () => reject(new Error("Unleash initialization timeout")),
+          30_000
         );
 
-        client.once('ready', () => {
+        client.once("ready", () => {
           clearTimeout(timer);
           handleReady();
         });
 
-        client.once('error', (error: Error) => {
+        client.once("error", (error: Error) => {
           clearTimeout(timer);
           handleError(error);
         });
@@ -87,17 +89,29 @@ export const unleashProvider = (config: UnleashProviderConfig): FeatureProvider 
         client.start().catch(handleError);
       });
     },
-    isEnabledSync: ({ flag, fallback = false }: IsEnabledSyncParams): boolean => {
+    isEnabledSync: ({
+      flag,
+      fallback = false,
+    }: IsEnabledSyncParams): boolean => {
       return client.isEnabled(flag) ?? fallback;
     },
-    areEnabledSync: ({ flags, fallback = false }: AreEnabledSyncParams): boolean[] => {
+    areEnabledSync: ({
+      flags,
+      fallback = false,
+    }: AreEnabledSyncParams): boolean[] => {
       return flags.map((flag: string) => client.isEnabled(flag) ?? fallback);
     },
-    getConfigSync: <T>({ key, fallback }: GetConfigSyncParams<T>): T | undefined => {
+    getConfigSync: <T>({
+      key,
+      fallback,
+    }: GetConfigSyncParams<T>): T | undefined => {
       const variant = client.getVariant(key);
       return resolveConfig(variant, fallback);
     },
-    isEnabled: async ({ flag, fallback = false }: IsEnabledSyncParams): Promise<boolean> => {
+    isEnabled: async ({
+      flag,
+      fallback = false,
+    }: IsEnabledSyncParams): Promise<boolean> => {
       return client.isEnabled(flag) ?? fallback;
     },
     areEnabled: async ({
@@ -106,7 +120,10 @@ export const unleashProvider = (config: UnleashProviderConfig): FeatureProvider 
     }: AreEnabledSyncParams): Promise<boolean[]> => {
       return flags.map((flag: string) => client.isEnabled(flag) ?? fallback);
     },
-    getConfig: async <T>({ key, fallback }: GetConfigSyncParams<T>): Promise<T | undefined> => {
+    getConfig: async <T>({
+      key,
+      fallback,
+    }: GetConfigSyncParams<T>): Promise<T | undefined> => {
       const variant = client.getVariant(key);
       return resolveConfig(variant, fallback);
     },

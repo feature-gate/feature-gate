@@ -1,4 +1,4 @@
-import type { FeatureProvider } from '../types';
+import type { FeatureProvider } from "../types";
 
 type MutableProvider = FeatureProvider & { initialized: boolean };
 

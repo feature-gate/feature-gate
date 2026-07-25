@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { browserStorageProvider } from "../src/providers/browser-storage.js";
 
 const memory: Record<string, string> = {};
@@ -23,7 +23,9 @@ describe("browserStorageProvider", () => {
     await provider.initialize();
 
     expect(provider.isEnabledSync({ flag: "alpha" })).toBe(true);
-    expect(provider.isEnabledSync({ flag: "missing", fallback: true })).toBe(true);
+    expect(provider.isEnabledSync({ flag: "missing", fallback: true })).toBe(
+      true
+    );
     expect(provider.getConfigSync({ key: "color" })).toBe("blue");
   });
 

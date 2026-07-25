@@ -1,6 +1,5 @@
-import { v7 as uuidv7 } from 'uuid';
-
-import { StatsigClient, type StatsigUser } from '@statsig/js-client';
+import { StatsigClient, type StatsigUser } from "@statsig/js-client";
+import { v7 as uuidv7 } from "uuid";
 
 import type {
   AreEnabledSyncParams,
@@ -8,7 +7,7 @@ import type {
   FeatureProvider,
   GetConfigSyncParams,
   IsEnabledSyncParams,
-} from '../types';
+} from "../types";
 
 export interface StatsigProviderConfig {
   clientKey: string;
@@ -24,10 +23,18 @@ const mapContextToStatsigUser = (ctx?: FeatureContext): StatsigUser => {
   };
 };
 
-export const statsigProvider = (config: StatsigProviderConfig): FeatureProvider => {
-  const client = new StatsigClient(config.clientKey, {}, {
-    environment: config.environment ? { tier: config.environment } : undefined,
-  });
+export const statsigProvider = (
+  config: StatsigProviderConfig
+): FeatureProvider => {
+  const client = new StatsigClient(
+    config.clientKey,
+    {},
+    {
+      environment: config.environment
+        ? { tier: config.environment }
+        : undefined,
+    }
+  );
   let initialized = false;
 
   return {
@@ -44,7 +51,10 @@ export const statsigProvider = (config: StatsigProviderConfig): FeatureProvider 
     areEnabledSync: ({ flags }: AreEnabledSyncParams): boolean[] => {
       return flags.map((flag: string): boolean => client.checkGate(flag));
     },
-    getConfigSync: <T>({ key, fallback }: GetConfigSyncParams<T>): T | undefined => {
+    getConfigSync: <T>({
+      key,
+      fallback,
+    }: GetConfigSyncParams<T>): T | undefined => {
       return (client.getDynamicConfig(key).value as T) ?? fallback;
     },
     isEnabled: async ({ flag }: IsEnabledSyncParams): Promise<boolean> => {
@@ -53,7 +63,10 @@ export const statsigProvider = (config: StatsigProviderConfig): FeatureProvider 
     areEnabled: async ({ flags }: AreEnabledSyncParams): Promise<boolean[]> => {
       return flags.map((flag: string): boolean => client.checkGate(flag));
     },
-    getConfig: async <T>({ key, fallback }: GetConfigSyncParams<T>): Promise<T | undefined> => {
+    getConfig: async <T>({
+      key,
+      fallback,
+    }: GetConfigSyncParams<T>): Promise<T | undefined> => {
       return (client.getDynamicConfig(key).value as T) ?? fallback;
     },
     updateContext: async (context: FeatureContext): Promise<void> => {
