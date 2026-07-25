@@ -1,0 +1,79 @@
+---
+sidebar_position: 5
+title: Mock Provider
+sidebar_label: Mock Provider
+---
+
+# Mock Provider
+
+`mockProvider` is an in-memory provider for testing. It returns flag values and configs from a static map that you pass at creation time. There is no network call, no browser API, and no external dependency.
+
+It is the recommended provider to use in unit tests.
+
+## Overview
+
+`mockProvider` stores flags and configs in memory. All methods return values from those maps directly. `initialize` and `shutdown` do nothing except set the `initialized` flag.
+
+## Usage
+
+```tsx
+import { featureManagement, mockProvider } from "@feature-gate/core-web";
+
+const provider = mockProvider({
+  flags: {
+    "show-promo-banner": true,
+    "enable-beta-ui": false,
+  },
+  configs: {
+    "banner-text": "Welcome to the beta!",
+    "max-retries": 3,
+  },
+});
+
+const fm = featureManagement(provider);
+await provider.initialize();
+
+const showBanner = fm.isEnabledSync({ flag: "show-promo-banner" }); // true
+const text = fm.getConfigSync<string>({ key: "banner-text" });      // "Welcome to the beta!"
+```
+
+### Example in a test
+
+```ts
+import { describe, expect, it } from "vitest";
+import { featureManagement, mockProvider } from "@feature-gate/core-web";
+
+describe("MyFeature", () => {
+  it("hides the banner when the flag is off", async () => {
+    const provider = mockProvider({ flags: { "show-promo-banner": false } });
+    const fm = featureManagement(provider);
+    await provider.initialize();
+
+    const result = fm.isEnabledSync({ flag: "show-promo-banner", fallback: true });
+    expect(result).toBe(false);
+  });
+});
+```
+
+## Props / Configuration
+
+`mockProvider(config?)` accepts an optional config object.
+
+| Prop | Type | Default | Required | Description |
+|---|---|---|---|---|
+| `flags` | `Record<string, boolean>` | `{}` | No | A map of flag names to boolean values. |
+| `configs` | `Record<string, unknown>` | `{}` | No | A map of config keys to any values. |
+
+## Dependencies
+
+This provider has no dependencies.
+
+## Notes
+
+:::tip
+You do not need to define every flag in the map. If a flag is missing, the provider returns the `fallback` value you pass to the method (which defaults to `false` for boolean flags).
+:::
+
+:::info
+`updateContext` is a no-op in this provider. The flag map is fixed at creation time and does not change when the context is updated.
+:::
