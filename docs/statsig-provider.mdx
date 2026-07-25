@@ -1,0 +1,92 @@
+---
+sidebar_position: 6
+title: Statsig Provider
+sidebar_label: Statsig Provider
+---
+
+# Statsig Provider
+
+`statsigProvider` evaluates feature flags using the [Statsig](https://statsig.com) JavaScript client SDK (`@statsig/js-client`). Flags are called "gates" in Statsig and configs are called "dynamic configs".
+
+## Overview
+
+On initialization, the provider calls `client.initializeAsync()`, which fetches the current flag rules from Statsig's servers and caches them in memory. All flag checks after that are synchronous and use the cached data.
+
+If no `userId` is provided in the user context, the provider generates a random UUID (v7) automatically to ensure each anonymous session is counted separately.
+
+## Usage
+
+```tsx
+import { featureManagement, statsigProvider } from "@feature-gate/core-web";
+
+const provider = statsigProvider({
+  clientKey: "client-your-statsig-client-key",
+  environment: "production",
+});
+
+const fm = featureManagement(provider);
+await provider.initialize();
+
+// Check a gate (feature flag)
+const canSeeNewDashboard = fm.isEnabledSync({
+  flag: "new_dashboard",
+  fallback: false,
+});
+
+// Read a dynamic config
+const uiConfig = fm.getConfigSync<{ theme: string; pageSize: number }>({
+  key: "ui_config",
+  fallback: { theme: "light", pageSize: 20 },
+});
+
+// Update the user after login
+await fm.updateContext({
+  userId: "user-456",
+  sessionId: "session-xyz",
+  properties: { plan: "pro" },
+});
+```
+
+## Props / Configuration
+
+`statsigProvider(config)` requires a config object.
+
+| Prop | Type | Default | Required | Description |
+|---|---|---|---|---|
+| `clientKey` | `string` | — | Yes | Your Statsig client SDK key. Find it in the Statsig console under **Settings → Keys**. |
+| `environment` | `string` | `undefined` | No | The environment tier to use (for example, `"staging"` or `"production"`). When not set, Statsig uses its default environment. |
+
+## Context mapping
+
+When you call `updateContext`, the provider maps `FeatureContext` fields to a Statsig `StatsigUser` object.
+
+| `FeatureContext` field | Statsig `StatsigUser` field |
+|---|---|
+| `userId` | `userID` (auto-generated UUID if not set) |
+| `sessionId` | `customIDs.sessionId` |
+| `ip` | `ip` |
+| `properties` | `custom` |
+
+The `environment` field from `FeatureContext` is not forwarded to the Statsig user. Use the `environment` config option instead.
+
+## Dependencies
+
+This provider depends on the `@statsig/js-client` npm package and the `uuid` package. Both must be installed in your project.
+
+```bash
+npm install @statsig/js-client uuid
+```
+
+## Notes
+
+:::warning
+`clientKey` is a client-side SDK key, not a server secret key. It is safe to expose in browser bundles, but it still identifies your Statsig project. Do not use a server-side secret key here.
+:::
+
+:::info
+Statsig SDK results are cached in memory after `initialize()`. Flags do not update automatically while the app is running unless you call `updateContext`, which forces a re-evaluation against the cached rules.
+:::
+
+:::tip
+If your application supports multiple users (for example, a user logs in and then logs out), always call `fm.updateContext` after the session changes. This ensures the next flag evaluation uses the correct user data.
+:::
