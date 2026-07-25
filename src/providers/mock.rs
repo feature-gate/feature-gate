@@ -50,7 +50,7 @@ impl FeatureProvider for MockProvider {
         Ok(())
     }
 
-    fn is_enabled_sync(
+    fn is_enabled_blocking(
         &self,
         flag: &str,
         _context: Option<FeatureContext>,
@@ -58,7 +58,7 @@ impl FeatureProvider for MockProvider {
         Ok(*self.flags.get(flag).unwrap_or(&false))
     }
 
-    fn are_enabled_sync(
+    fn are_enabled_blocking(
         &self,
         flags: &[&str],
         _context: Option<FeatureContext>,
@@ -69,7 +69,7 @@ impl FeatureProvider for MockProvider {
             .collect())
     }
 
-    fn get_config_sync_raw(
+    fn get_config_blocking_raw(
         &self,
         key: &str,
         _context: Option<FeatureContext>,
@@ -82,7 +82,7 @@ impl FeatureProvider for MockProvider {
         flag: &str,
         context: Option<FeatureContext>,
     ) -> Result<bool, FeatureGateError> {
-        self.is_enabled_sync(flag, context)
+        self.is_enabled_blocking(flag, context)
     }
 
     async fn are_enabled(
@@ -90,7 +90,7 @@ impl FeatureProvider for MockProvider {
         flags: &[&str],
         context: Option<FeatureContext>,
     ) -> Result<Vec<bool>, FeatureGateError> {
-        self.are_enabled_sync(flags, context)
+        self.are_enabled_blocking(flags, context)
     }
 
     async fn get_config_raw(
@@ -98,6 +98,6 @@ impl FeatureProvider for MockProvider {
         key: &str,
         context: Option<FeatureContext>,
     ) -> Result<Option<serde_json::Value>, FeatureGateError> {
-        self.get_config_sync_raw(key, context)
+        self.get_config_blocking_raw(key, context)
     }
 }

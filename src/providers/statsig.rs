@@ -63,7 +63,7 @@ impl FeatureProvider for StatsigProvider {
         Ok(())
     }
 
-    fn is_enabled_sync(
+    fn is_enabled_blocking(
         &self,
         flag: &str,
         context: Option<FeatureContext>,
@@ -73,7 +73,7 @@ impl FeatureProvider for StatsigProvider {
             .map_err(|e| FeatureGateError::EvaluationFailed(e.to_string()))
     }
 
-    fn are_enabled_sync(
+    fn are_enabled_blocking(
         &self,
         flags: &[&str],
         context: Option<FeatureContext>,
@@ -88,7 +88,7 @@ impl FeatureProvider for StatsigProvider {
             .collect()
     }
 
-    fn get_config_sync_raw(
+    fn get_config_blocking_raw(
         &self,
         key: &str,
         context: Option<FeatureContext>,
@@ -104,7 +104,7 @@ impl FeatureProvider for StatsigProvider {
         flag: &str,
         context: Option<FeatureContext>,
     ) -> Result<bool, FeatureGateError> {
-        self.is_enabled_sync(flag, context)
+        self.is_enabled_blocking(flag, context)
     }
 
     async fn are_enabled(
@@ -112,7 +112,7 @@ impl FeatureProvider for StatsigProvider {
         flags: &[&str],
         context: Option<FeatureContext>,
     ) -> Result<Vec<bool>, FeatureGateError> {
-        self.are_enabled_sync(flags, context)
+        self.are_enabled_blocking(flags, context)
     }
 
     async fn get_config_raw(
@@ -120,7 +120,7 @@ impl FeatureProvider for StatsigProvider {
         key: &str,
         context: Option<FeatureContext>,
     ) -> Result<Option<Value>, FeatureGateError> {
-        self.get_config_sync_raw(key, context)
+        self.get_config_blocking_raw(key, context)
     }
 
     async fn shutdown(&self) -> Result<(), FeatureGateError> {

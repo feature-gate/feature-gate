@@ -21,7 +21,7 @@ The service guarantees your application never panics due to a feature flag failu
 
 - **Provider-agnostic**: swap backends (Unleash, Statsig, mock) at startup with zero changes to application code
 - **Safe by default**: failed flag checks return `false`; failed config reads return `None` — no panics, no crashes
-- **Async + sync**: every method has both an `async` and a `_sync` variant
+- **Async + sync**: every method has both an `async` and a `_blocking` variant
 
 ## Cargo features
 
@@ -62,15 +62,15 @@ async fn main() -> anyhow::Result<()> {
         .build();
 
     let enabled_async: bool = service.is_enabled("new-checkout", Some(ctx.clone())).await.unwrap_or(false);
-    let enabled_sync: bool = service.is_enabled_sync("new-checkout", Some(ctx.clone())).unwrap_or(false);
+    let enabled_blocking: bool = service.is_enabled_blocking("new-checkout", Some(ctx.clone())).unwrap_or(false);
 
     let flags = &["new-checkout", "dark-mode", "beta-search"];
     let results_async: Vec<bool> = service
         .are_enabled(flags, Some(ctx.clone()))
         .await
         .unwrap_or_else(|_| vec![false; flags.len()]);
-    let results_sync: Vec<bool> = service
-        .are_enabled_sync(flags, Some(ctx.clone()))
+    let results_blocking: Vec<bool> = service
+        .are_enabled_blocking(flags, Some(ctx.clone()))
         .unwrap_or_else(|_| vec![false; flags.len()]);
 
     let fallback_config = ApiSettings { timeout: 5000, retries: 3 };
@@ -78,8 +78,8 @@ async fn main() -> anyhow::Result<()> {
         .get_config::<ApiSettings>("api-settings", Some(ctx.clone()))
         .await
         .unwrap_or(fallback_config.clone());
-    let config_sync: ApiSettings = service
-        .get_config_sync::<ApiSettings>("api-settings", Some(ctx))
+    let config_blocking: ApiSettings = service
+        .get_config_blocking::<ApiSettings>("api-settings", Some(ctx))
         .unwrap_or(fallback_config);
 
     service.shutdown().await?;
@@ -118,5 +118,5 @@ impl FeatureProvider for MyProvider {
 
 ## Notes
 
-- The `_sync` methods use `tokio::task::block_in_place` and require a **multi-threaded** Tokio runtime (`#[tokio::main]` or `Builder::new_multi_thread()`). They will panic on a current-thread runtime.
+- The `_blocking` methods use `tokio::task::block_in_place` and require a **multi-threaded** Tokio runtime (`#[tokio::main]` or `Builder::new_multi_thread()`). They will panic on a current-thread runtime.
 - The Statsig provider is a **global singleton** — only one `StatsigProvider` can be active per process.
