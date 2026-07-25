@@ -29,6 +29,7 @@
   ],
   "devDependencies": {
     "@types/jsdom": "^28.0.3",
+    "@types/uuid": "^10.0.0",
     "@typescript-eslint/eslint-plugin": "^8.0.0",
     "@typescript-eslint/parser": "^8.0.0",
     "eslint": "^9.0.0",
@@ -45,5 +46,11 @@
       "require": "./dist/index.cjs"
     }
   },
-  "files": ["dist"]
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@statsig/js-client": "^3.33.3",
+    "uuid": "^14.0.1"
+  }
 }
