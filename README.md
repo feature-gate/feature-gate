@@ -61,8 +61,13 @@ async fn main() -> anyhow::Result<()> {
         .ip("1.2.3.4")
         .build();
 
-    let enabled_async: bool = service.is_enabled("new-checkout", Some(ctx.clone())).await.unwrap_or(false);
-    let enabled_blocking: bool = service.is_enabled_blocking("new-checkout", Some(ctx.clone())).unwrap_or(false);
+    let enabled_async: bool = service
+        .is_enabled("new-checkout", Some(ctx.clone()))
+        .await
+        .unwrap_or(false);
+    let enabled_blocking: bool = service
+        .is_enabled_blocking("new-checkout", Some(ctx.clone()))
+        .unwrap_or(false);
 
     let flags = &["new-checkout", "dark-mode", "beta-search"];
     let results_async: Vec<bool> = service
