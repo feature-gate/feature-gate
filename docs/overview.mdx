@@ -1,0 +1,57 @@
+---
+sidebar_position: 1
+title: Overview
+sidebar_label: Overview
+---
+
+# Feature Gate — Core Web
+
+`@feature-gate/core-web` is a TypeScript library for evaluating feature flags in web applications. It gives you a single, consistent API that works with different feature flag backends — Statsig, Unleash, browser storage, or a simple mock. You choose the provider; the library handles the rest.
+
+The library is not tied to any framework. It works in any TypeScript or JavaScript project, including React, Vue, Node.js, and others.
+
+## Providers
+
+| Provider | Description |
+|---|---|
+| [Base Provider](./base-provider) | A no-op skeleton that you extend to build a custom provider. |
+| [Browser Storage Provider](./browser-storage-provider) | Reads and writes flags and configs to `localStorage`. Good for local development overrides. |
+| [Mock Provider](./mock-provider) | An in-memory provider that returns flags from a static map. Designed for unit tests. |
+| [Statsig Provider](./statsig-provider) | Evaluates flags using the Statsig JavaScript client SDK. |
+| [Unleash Provider](./unleash-provider) | Evaluates flags using the Unleash proxy client SDK. |
+
+## How providers relate
+
+All providers implement the `FeatureProvider` interface. The `featureManagement` factory wraps any provider and adds safe error handling and initialization guards.
+
+```mermaid
+graph TD
+  FP["FeatureProvider (interface)"]
+  FM["featureManagement()"]
+  BP["baseProvider"]
+  BSP["browserStorageProvider"]
+  MP["mockProvider"]
+  SP["statsigProvider"]
+  UP["unleashProvider"]
+
+  BP -->|implements| FP
+  BSP -->|implements| FP
+  MP -->|implements| FP
+  SP -->|implements| FP
+  UP -->|implements| FP
+  FM -->|wraps| FP
+```
+
+## Quick start
+
+```tsx
+import { featureManagement, statsigProvider } from "@feature-gate/core-web";
+
+const provider = statsigProvider({ clientKey: "client-your-key" });
+const fm = featureManagement(provider);
+
+await provider.initialize();
+
+const isEnabled = fm.isEnabledSync({ flag: "my-new-feature", fallback: false });
+console.log(isEnabled); // true or false
+```
