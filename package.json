@@ -31,6 +31,7 @@
   ],
   "devDependencies": {
     "@biomejs/biome": "^2.5.5",
+    "@faker-js/faker": "^8.4.1",
     "@types/jsdom": "^28.0.3",
     "@types/uuid": "^10.0.0",
     "jsdom": "^29.1.1",
