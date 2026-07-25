@@ -34,4 +34,8 @@ export const baseProvider: FeatureProvider = {
   async getConfig<T>(): Promise<T | undefined> {
     throw new Error('FeatureProvider: "getConfig" is not implemented');
   },
+
+  async updateContext(): Promise<void> {
+    throw new Error('FeatureProvider: "updateContext" is not implemented');
+  },
 };

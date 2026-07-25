@@ -49,6 +49,7 @@ export interface FeatureManagementService {
   isEnabled(params: IsEnabledParams): Promise<boolean>;
   areEnabled(params: AreEnabledParams): Promise<boolean[]>;
   getConfig<T>(params: GetConfigParams<T>): Promise<T | undefined>;
+  updateContext(context: FeatureContext): Promise<void>;
   shutdown(): Promise<void>;
 }
 
@@ -61,5 +62,6 @@ export interface FeatureProvider {
   isEnabled(params: IsEnabledParams): Promise<boolean>;
   areEnabled(params: AreEnabledParams): Promise<boolean[]>;
   getConfig<T>(params: GetConfigParams<T>): Promise<T | undefined>;
+  updateContext(context: FeatureContext): Promise<void>;
   shutdown(): Promise<void>;
 }

@@ -39,6 +39,9 @@ export const mockProvider = (config: MockProviderConfig = {}): FeatureProvider =
     getConfig: async <T>({ key, fallback }: GetConfigParams<T>): Promise<T | undefined> => {
       return Promise.resolve((config.configs?.[key] as T) ?? fallback);
     },
+    updateContext: async (): Promise<void> => {
+      return Promise.resolve();
+    },
     shutdown: () => {
       return Promise.resolve();
     },

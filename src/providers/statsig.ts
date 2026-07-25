@@ -66,6 +66,9 @@ export const statsigProvider = (config: StatsigProviderConfig): FeatureProvider 
       await client.updateUserAsync(mapContextToStatsigUser(context));
       return (client.getDynamicConfig(key).value as T) ?? fallback;
     },
+    updateContext: async (context: FeatureContext): Promise<void> => {
+      await client.updateUserAsync(mapContextToStatsigUser(context));
+    },
     shutdown: async (): Promise<void> => {
       await client.shutdown();
     },

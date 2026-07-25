@@ -51,6 +51,7 @@
   ],
   "dependencies": {
     "@statsig/js-client": "^3.33.3",
+    "unleash-proxy-client": "^3.8.0",
     "uuid": "^14.0.1"
   }
 }
