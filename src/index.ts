@@ -13,6 +13,11 @@ import type {
 /** Base provider with no-op defaults. Extend this to build a custom provider. */
 export { baseProvider } from './providers/base';
 
+/** Configuration options for the browser storage provider. */
+export type { BrowserStorageProviderConfig } from './providers/browser-storage';
+/** Browser storage provider. Reads and writes flags/configs to localStorage. */
+export { browserStorageProvider } from './providers/browser-storage';
+
 /** Configuration options for the mock provider. */
 export type { MockProviderConfig } from './providers/mock';
 /** In-memory provider for testing. Returns flags from a static map. */

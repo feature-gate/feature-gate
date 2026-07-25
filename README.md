@@ -8,7 +8,7 @@ Every feature flag platform ships its own SDK with different initialization patt
 
 `@feature-gate/core-web` solves this with a two-layer design:
 
-- **Provider** — a thin adapter that implements `FeatureProvider` and talks to a specific backend (Statsig, Unleash, or an in-memory mock for tests).
+- **Provider** — a thin adapter that implements `FeatureProvider` and talks to a specific backend (Statsig, Unleash, browser storage, or an in-memory mock for tests).
 - **`featureManagement`** — a factory that wraps a provider in a stable, provider-agnostic `FeatureManagementService`. Swap the provider at startup; the rest of your code stays unchanged.
 
 The service guarantees your application never throws because of a feature flag failure. Every error is caught internally — a failed flag check returns `false`, a failed config read returns `undefined`. It also skips evaluation and returns the fallback if the provider has not finished initializing yet. Safe by default.
@@ -25,6 +25,7 @@ npm install @feature-gate/core-web
 |----------|-------------|
 | `unleashProvider` | Connects to an [Unleash](https://www.getunleash.io/) proxy |
 | `statsigProvider` | Connects to [Statsig](https://statsig.com/) via `@statsig/js-client` |
+| `browserStorageProvider` | Reads flags from `localStorage` — useful for local overrides |
 | `mockProvider` | In-memory provider for tests |
 | `baseProvider` | No-op base with default methods — extend it to build a custom provider |
 
@@ -132,6 +133,24 @@ const provider = statsigProvider({
 await provider.initialize();
 ```
 
+### Browser storage
+
+Reads flags and configs from `localStorage`. Falls back to an in-memory store when `localStorage` is not available. Useful for local development overrides or feature flag seeders.
+
+```ts
+import { browserStorageProvider } from "@feature-gate/core-web";
+
+const provider = browserStorageProvider({
+  namespace: "feature-gate",  // optional, defaults to "feature-gate"
+  flags: { "new-checkout": true },
+  configs: { "api-settings": { timeout: 3000, retries: 2 } },
+});
+
+await provider.initialize();
+```
+
+If the namespace key already exists in `localStorage`, the stored values are used and the initial `flags`/`configs` values are ignored.
+
 ### Mock (testing)
 
 ```ts
@@ -192,3 +211,4 @@ const service = featureManagement(myProvider);
 - `featureManagement(provider)` is the recommended entry point. It wraps any `FeatureProvider` with initialization checks and error handling so application code never has to worry about a provider throwing.
 - The sync methods (`isEnabledSync`, `areEnabledSync`, `getConfigSync`) read from the provider's local cache. Call them only after `initialize()` resolves — the wrapper returns the fallback value and logs a warning if the provider is not yet initialized.
 - The Unleash provider resolves `initialize()` when the first flag fetch completes and times out after 30 seconds if the backend does not respond.
+- The `browserStorageProvider` only writes the seed values when the namespace key is absent from `localStorage`. To reset, remove the key manually (e.g. `localStorage.removeItem("feature-gate")`).
