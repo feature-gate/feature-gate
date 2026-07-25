@@ -8,10 +8,10 @@ Every feature flag platform ships its own SDK with different initialization patt
 
 `@feature-gate/core-web` solves this with a two-layer design:
 
-- **Provider** — a thin adapter that implements `FeatureProvider` and talks to a specific backend (Statsig, Unleash, browser storage, or an in-memory mock for tests).
-- **FeatureManagementService** — a stable, provider-agnostic interface that your application code calls. Swap the provider at startup; the rest of your code stays unchanged.
+- **Provider** — a thin adapter that implements `FeatureProvider` and talks to a specific backend (Statsig, Unleash, or an in-memory mock for tests).
+- **`featureManagement`** — a factory that wraps a provider in a stable, provider-agnostic `FeatureManagementService`. Swap the provider at startup; the rest of your code stays unchanged.
 
-Every method has both an async and a sync variant. Failed flag checks return `false`; failed config reads return `undefined`. Safe by default.
+The service guarantees your application never throws because of a feature flag failure. Every error is caught internally — a failed flag check returns `false`, a failed config read returns `undefined`. It also skips evaluation and returns the fallback if the provider has not finished initializing yet. Safe by default.
 
 ## Install
 
@@ -25,14 +25,14 @@ npm install @feature-gate/core-web
 |----------|-------------|
 | `unleashProvider` | Connects to an [Unleash](https://www.getunleash.io/) proxy |
 | `statsigProvider` | Connects to [Statsig](https://statsig.com/) via `@statsig/js-client` |
-| `browserStorageProvider` | Reads flags from `localStorage` — useful for local overrides |
 | `mockProvider` | In-memory provider for tests |
+| `baseProvider` | No-op base with default methods — extend it to build a custom provider |
 
 ## Usage
 
 ```ts
-import { unleashProvider } from "@feature-gate/core-web/providers/unleash";
-import type { FeatureManagementService, FeatureContext } from "@feature-gate/core-web";
+import { featureManagement, unleashProvider } from "@feature-gate/core-web";
+import type { FeatureContext } from "@feature-gate/core-web";
 
 interface ApiSettings {
   timeout: number;
@@ -50,8 +50,8 @@ const provider = unleashProvider({
 
 await provider.initialize();
 
-// 2. Use the provider directly as a FeatureManagementService
-const service: FeatureManagementService = provider;
+// 2. Wrap the provider in a FeatureManagementService
+const service = featureManagement(provider);
 
 // 3. Build a context for the current user
 const ctx: FeatureContext = {
@@ -94,7 +94,7 @@ const configSync: ApiSettings | undefined = service.getConfigSync<ApiSettings>({
   fallback: fallbackConfig,
 });
 
-// Update the user context (e.g. after login)
+// Update the user context again (e.g. after login)
 await service.updateContext({ userId: "user-456" });
 
 // Tear down the provider when the app closes
@@ -106,7 +106,7 @@ await service.shutdown();
 ### Unleash
 
 ```ts
-import { unleashProvider } from "@feature-gate/core-web/providers/unleash";
+import { unleashProvider } from "@feature-gate/core-web";
 
 const provider = unleashProvider({
   url: "https://unleash.example.com/api/frontend",
@@ -122,7 +122,7 @@ await provider.initialize();
 ### Statsig
 
 ```ts
-import { statsigProvider } from "@feature-gate/core-web/providers/statsig";
+import { statsigProvider } from "@feature-gate/core-web";
 
 const provider = statsigProvider({
   clientKey: "client-your-key",
@@ -132,28 +132,10 @@ const provider = statsigProvider({
 await provider.initialize();
 ```
 
-### Browser storage
-
-Reads flags and configs from `localStorage`. Falls back to an in-memory store when `localStorage` is not available. Useful for local development overrides or feature flag seeders.
-
-```ts
-import { browserStorageProvider } from "@feature-gate/core-web/providers/browser-storage";
-
-const provider = browserStorageProvider({
-  namespace: "feature-gate",  // optional, defaults to "feature-gate"
-  flags: { "new-checkout": true },
-  configs: { "api-settings": { timeout: 3000, retries: 2 } },
-});
-
-await provider.initialize();
-```
-
-If the namespace key already exists in `localStorage`, the stored values are used and the initial `flags`/`configs` values are ignored.
-
 ### Mock (testing)
 
 ```ts
-import { mockProvider } from "@feature-gate/core-web/providers/mock";
+import { mockProvider } from "@feature-gate/core-web";
 
 const provider = mockProvider({
   flags: { "new-checkout": true, "dark-mode": false },
@@ -165,18 +147,20 @@ await provider.initialize();
 
 ## Implementing a custom provider
 
+Extend `baseProvider` for safe no-op defaults, or implement `FeatureProvider` from scratch:
+
 ```ts
+import { baseProvider, featureManagement } from "@feature-gate/core-web";
 import type {
   FeatureProvider,
   FeatureContext,
   IsEnabledSyncParams,
   AreEnabledSyncParams,
   GetConfigSyncParams,
-  GetConfigParams,
 } from "@feature-gate/core-web";
 
 const myProvider: FeatureProvider = {
-  initialized: false,
+  ...baseProvider,
 
   async initialize(): Promise<void> {
     // connect to your backend
@@ -184,41 +168,27 @@ const myProvider: FeatureProvider = {
   },
 
   isEnabledSync({ flag, fallback = false }: IsEnabledSyncParams): boolean {
-    return flag === "my-flag";
+    return flag === "my-flag" || fallback;
   },
 
   areEnabledSync({ flags, fallback = false }: AreEnabledSyncParams): boolean[] {
-    return flags.map((flag) => flag === "my-flag");
+    return flags.map((flag) => flag === "my-flag" || fallback);
   },
 
-  getConfigSync<T>({ key, fallback }: GetConfigSyncParams<T>): T | undefined {
-    return fallback;
-  },
-
-  async isEnabled({ flag, fallback = false }: IsEnabledSyncParams): Promise<boolean> {
-    return flag === "my-flag";
-  },
-
-  async areEnabled({ flags, fallback = false }: AreEnabledSyncParams): Promise<boolean[]> {
-    return flags.map((flag) => flag === "my-flag");
-  },
-
-  async getConfig<T>({ key, fallback }: GetConfigParams<T>): Promise<T | undefined> {
+  getConfigSync<T>({ fallback }: GetConfigSyncParams<T>): T | undefined {
     return fallback;
   },
 
   async updateContext(context: FeatureContext): Promise<void> {
     // update user context in your backend client
   },
-
-  async shutdown(): Promise<void> {
-    // disconnect
-  },
 };
+
+const service = featureManagement(myProvider);
 ```
 
 ## Notes
 
-- The sync methods (`isEnabledSync`, `areEnabledSync`, `getConfigSync`) read from the provider's local cache. Call them only after `initialize()` resolves, otherwise results may reflect empty or stale state.
+- `featureManagement(provider)` is the recommended entry point. It wraps any `FeatureProvider` with initialization checks and error handling so application code never has to worry about a provider throwing.
+- The sync methods (`isEnabledSync`, `areEnabledSync`, `getConfigSync`) read from the provider's local cache. Call them only after `initialize()` resolves — the wrapper returns the fallback value and logs a warning if the provider is not yet initialized.
 - The Unleash provider resolves `initialize()` when the first flag fetch completes and times out after 30 seconds if the backend does not respond.
-- The `browserStorageProvider` only writes the seed values when the namespace key is absent from `localStorage`. To reset, remove the key manually (e.g. `localStorage.removeItem("feature-gate")`).
