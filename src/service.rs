@@ -35,22 +35,12 @@ impl FeatureManagementService {
         &self,
         key: &str,
         context: Option<FeatureContext>,
-    ) -> Option<T> {
-        let raw = match self.provider.get_config_sync_raw(key, context) {
-            Ok(Some(v)) => v,
-            Ok(None) => return None,
-            Err(e) => {
-                tracing::error!("get_config error for '{}': {}", key, e);
-                return None;
-            }
-        };
-        match serde_json::from_value(raw) {
-            Ok(v) => Some(v),
-            Err(e) => {
-                tracing::error!("get_config deserialization failed for '{}': {}", key, e);
-                None
-            }
-        }
+    ) -> Result<T, FeatureGateError> {
+        let raw = self.provider.get_config_sync_raw(key, context)?.ok_or_else(|| {
+            FeatureGateError::ConfigDeserializationFailed(format!("config '{}' not found", key))
+        })?;
+        serde_json::from_value(raw)
+            .map_err(|e| FeatureGateError::ConfigDeserializationFailed(e.to_string()))
     }
 
     pub async fn is_enabled(
@@ -73,22 +63,19 @@ impl FeatureManagementService {
         &self,
         key: &str,
         context: Option<FeatureContext>,
-    ) -> Option<T> {
-        let raw = match self.provider.get_config_raw(key, context).await {
-            Ok(Some(v)) => v,
-            Ok(None) => return None,
-            Err(e) => {
-                tracing::error!("get_config error for '{}': {}", key, e);
-                return None;
-            }
-        };
-        match serde_json::from_value(raw) {
-            Ok(v) => Some(v),
-            Err(e) => {
-                tracing::error!("get_config deserialization failed for '{}': {}", key, e);
-                None
-            }
-        }
+    ) -> Result<T, FeatureGateError> {
+        let raw = self
+            .provider
+            .get_config_raw(key, context)
+            .await?
+            .ok_or_else(|| {
+                FeatureGateError::ConfigDeserializationFailed(format!(
+                    "config '{}' not found",
+                    key
+                ))
+            })?;
+        serde_json::from_value(raw)
+            .map_err(|e| FeatureGateError::ConfigDeserializationFailed(e.to_string()))
     }
 
     pub async fn shutdown(&self) -> Result<(), FeatureGateError> {
