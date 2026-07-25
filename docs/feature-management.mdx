@@ -1,0 +1,157 @@
+---
+sidebar_position: 2
+title: Feature Management
+sidebar_label: Feature Management
+---
+
+# Feature Management
+
+`featureManagement` is the main factory function in this library. It takes any provider and returns a `FeatureManagementService` — a safe wrapper that adds initialization guards and error handling around every method call.
+
+You create one instance of this service at startup and share it across your application.
+
+## Overview
+
+When you call a method on the service, it checks two things before forwarding to the provider:
+
+1. **Is the provider initialized?** If not, it logs a warning and returns the fallback value.
+2. **Did the provider throw?** If yes, it logs the error and returns the fallback value.
+
+This means your application never crashes because of a feature flag evaluation failure.
+
+## Usage
+
+```tsx
+import { featureManagement, unleashProvider } from "@feature-gate/core-web";
+
+const provider = unleashProvider({
+  appName: "my-app",
+  clientKey: "proxy-client-key",
+  url: "https://unleash.example.com/api/frontend",
+});
+
+const fm = featureManagement(provider);
+
+// Initialize the provider before evaluating any flags.
+await provider.initialize();
+
+// Synchronous check
+const showBanner = fm.isEnabledSync({ flag: "show-banner", fallback: false });
+
+// Async check
+const showBanner2 = await fm.isEnabled({ flag: "show-banner", fallback: false });
+
+// Check multiple flags at once
+const [canExport, canImport] = fm.areEnabledSync({
+  flags: ["can-export", "can-import"],
+  fallback: false,
+});
+
+// Read a remote config value
+const theme = fm.getConfigSync<string>({ key: "ui-theme", fallback: "light" });
+
+// Update the user context (e.g. after login)
+await fm.updateContext({ userId: "user-123", sessionId: "session-abc" });
+
+// Clean up when the app shuts down
+await fm.shutdown();
+```
+
+## Parameters
+
+`featureManagement(provider)` takes a single argument.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `provider` | `FeatureProvider` | Yes | Any object that implements the `FeatureProvider` interface. |
+
+## Returned service methods
+
+The returned `FeatureManagementService` exposes these methods.
+
+### `isEnabledSync`
+
+Checks a single feature flag synchronously.
+
+| Param | Type | Default | Required | Description |
+|---|---|---|---|---|
+| `flag` | `string` | — | Yes | The name of the feature flag to check. |
+| `fallback` | `boolean` | `false` | No | Value to return if the provider is not ready or throws. |
+
+Returns `boolean`.
+
+### `areEnabledSync`
+
+Checks multiple feature flags synchronously in one call.
+
+| Param | Type | Default | Required | Description |
+|---|---|---|---|---|
+| `flags` | `string[]` | — | Yes | List of feature flag names to check. |
+| `fallback` | `boolean` | `false` | No | Value returned for each flag if the provider is not ready or throws. |
+
+Returns `boolean[]`. The order matches the order of the input `flags` array.
+
+### `getConfigSync`
+
+Reads a remote configuration value synchronously.
+
+| Param | Type | Default | Required | Description |
+|---|---|---|---|---|
+| `key` | `string` | — | Yes | The key of the config value to read. |
+| `fallback` | `T` | `undefined` | No | Value to return if the key does not exist or the provider is not ready. |
+
+Returns `T | undefined`.
+
+### `isEnabled`
+
+Async version of `isEnabledSync`. Returns `Promise<boolean>`.
+
+### `areEnabled`
+
+Async version of `areEnabledSync`. Returns `Promise<boolean[]>`.
+
+### `getConfig`
+
+Async version of `getConfigSync`. Returns `Promise<T | undefined>`.
+
+### `updateContext`
+
+Updates the user context that the provider uses for flag evaluation (for example, after a user logs in).
+
+| Param | Type | Required | Description |
+|---|---|---|---|
+| `context` | `FeatureContext` | Yes | The new context to apply. See [FeatureContext](#featurecontext). |
+
+Returns `Promise<void>`.
+
+### `shutdown`
+
+Stops the provider and releases any resources (connections, timers). Call this when your application is closing.
+
+Returns `Promise<void>`.
+
+## FeatureContext
+
+The `FeatureContext` object is passed to `updateContext`. All fields are optional.
+
+| Field | Type | Description |
+|---|---|---|
+| `userId` | `string` | The ID of the current user. |
+| `sessionId` | `string` | The ID of the current session. |
+| `ip` | `string` | The IP address of the current user. |
+| `environment` | `string` | The current environment name (for example, `"production"`). |
+| `properties` | `Record<string, string>` | Any extra key-value pairs for flag targeting. |
+
+## Dependencies
+
+`featureManagement` depends on any object that satisfies the `FeatureProvider` interface. It has no dependency on a specific provider.
+
+## Notes
+
+:::warning
+Always call `provider.initialize()` before evaluating any flags. If you evaluate a flag before initialization, the service returns the fallback value and logs a warning to the console.
+:::
+
+:::tip
+Use `featureManagement` as a singleton. Create one instance at application startup and share it through dependency injection or a module-level export.
+:::
