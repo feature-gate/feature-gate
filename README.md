@@ -70,13 +70,17 @@ async fn main() -> anyhow::Result<()> {
         .unwrap_or(false);
 
     let flags = &["new-checkout", "dark-mode", "beta-search"];
-    let results_async: Vec<bool> = service
+    let [new_checkout, dark_mode, beta_search]: [bool; 3] = service
         .are_enabled(flags, Some(ctx.clone()))
         .await
-        .unwrap_or_else(|_| vec![false; flags.len()]);
+        .unwrap_or_else(|_| vec![false; flags.len()])
+        .try_into()
+        .unwrap_or([false, false, false]);
     let results_blocking: Vec<bool> = service
         .are_enabled_blocking(flags, Some(ctx.clone()))
         .unwrap_or_else(|_| vec![false; flags.len()]);
+
+    
 
     let fallback_config = ApiSettings { timeout: 5000, retries: 3 };
     let config_async: ApiSettings = service
