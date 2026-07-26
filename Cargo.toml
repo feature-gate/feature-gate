@@ -22,6 +22,9 @@ optional = true
 version = "1.4"
 optional = true
 
+[dev-dependencies]
+tokio = { version = "1.53", features = ["macros"] }
+
 [features]
 default = []
 mock = []
