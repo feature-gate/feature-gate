@@ -201,3 +201,133 @@ impl FeatureProvider for UnleashProvider {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use unleash_api_client::client::ClientBuilder;
+
+    fn build_provider(environment: &str) -> UnleashProvider {
+        let client = ClientBuilder::default()
+            .enable_string_features()
+            .into_client::<AnyFeature>("http://localhost/unused", "test-app", "test-app", None)
+            .expect("offline client construction should not fail");
+        UnleashProvider {
+            client: Arc::new(client),
+            environment: environment.to_string(),
+        }
+    }
+
+    mod builder {
+        use super::*;
+
+        #[tokio::test]
+        async fn errors_when_url_is_missing() {
+            let result = UnleashProvider::builder()
+                .token("secret")
+                .build_and_init()
+                .await;
+            assert!(matches!(
+                result,
+                Err(FeatureGateError::InitializationFailed(_))
+            ));
+        }
+
+        #[tokio::test]
+        async fn errors_when_token_is_missing() {
+            let result = UnleashProvider::builder()
+                .url("http://localhost")
+                .build_and_init()
+                .await;
+            assert!(matches!(
+                result,
+                Err(FeatureGateError::InitializationFailed(_))
+            ));
+        }
+    }
+
+    mod map_context {
+        use super::*;
+
+        #[test]
+        fn uses_provider_environment_when_context_omits_it() {
+            let provider = build_provider("staging");
+            let ctx = provider.map_context(None);
+            assert_eq!(ctx.environment, "staging");
+        }
+
+        #[test]
+        fn context_environment_overrides_provider_environment() {
+            let provider = build_provider("staging");
+            let fc = FeatureContext::builder().environment("prod").build();
+            let ctx = provider.map_context(Some(fc));
+            assert_eq!(ctx.environment, "prod");
+        }
+
+        #[test]
+        fn maps_user_id_and_session_id() {
+            let provider = build_provider("staging");
+            let fc = FeatureContext::builder()
+                .user_id("user-1")
+                .session_id("session-1")
+                .build();
+            let ctx = provider.map_context(Some(fc));
+            assert_eq!(ctx.user_id, Some("user-1".to_string()));
+            assert_eq!(ctx.session_id, Some("session-1".to_string()));
+        }
+
+        #[test]
+        fn invalid_ip_is_dropped_instead_of_set() {
+            let provider = build_provider("staging");
+            let fc = FeatureContext::builder().ip("not-an-ip").build();
+            let ctx = provider.map_context(Some(fc));
+            assert!(ctx.remote_address.is_none());
+        }
+
+        #[test]
+        fn valid_ip_is_parsed() {
+            let provider = build_provider("staging");
+            let fc = FeatureContext::builder().ip("127.0.0.1").build();
+            let ctx = provider.map_context(Some(fc));
+            assert!(ctx.remote_address.is_some());
+        }
+
+        #[test]
+        fn empty_properties_default_when_none_given() {
+            let provider = build_provider("staging");
+            let ctx = provider.map_context(None);
+            assert!(ctx.properties.is_empty());
+        }
+    }
+
+    mod evaluation_without_cached_state {
+        use super::*;
+
+        #[test]
+        fn is_enabled_blocking_defaults_to_false() {
+            let provider = build_provider("staging");
+            assert_eq!(provider.is_enabled_blocking("flag", None), Ok(false));
+        }
+
+        #[test]
+        fn are_enabled_blocking_defaults_all_to_false() {
+            let provider = build_provider("staging");
+            assert_eq!(
+                provider.are_enabled_blocking(&["a", "b"], None),
+                Ok(vec![false, false])
+            );
+        }
+
+        #[test]
+        fn get_config_blocking_raw_returns_none() {
+            let provider = build_provider("staging");
+            assert_eq!(provider.get_config_blocking_raw("key", None), Ok(None));
+        }
+
+        #[test]
+        fn is_initialized_is_always_true() {
+            let provider = build_provider("staging");
+            assert!(provider.is_initialized());
+        }
+    }
+}
