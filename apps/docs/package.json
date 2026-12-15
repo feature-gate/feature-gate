@@ -16,8 +16,8 @@
     "lint": "biome lint .",
     "format": "biome format --write .",
     "check": "biome check --write .",
-    "sync-core-js": "rm -rf core-js && git clone git@github.com:feature-gate/core-js.git && rm -rf docs/core-js && cp -r core-js/docs docs/core-js && rm -rf core-js",
-    "sync-core-web": "rm -rf core-web && git clone git@github.com:feature-gate/core-web.git && rm -rf docs/core-web && cp -r core-web/docs docs/core-web && rm -rf core-web"
+    "sync-core-js": "rm -rf docs/core-js && cp -r ../../packages/core-js/docs docs/core-js",
+    "sync-core-web": "rm -rf docs/core-web && cp -r ../../packages/core-web/docs docs/core-web"
   },
   "dependencies": {
     "@docusaurus/core": "3.10.2",
