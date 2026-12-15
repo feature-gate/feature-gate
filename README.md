@@ -1,4 +1,6 @@
-# feature-gate
+<h1 align="center">
+  <code>@feature-gate</code>
+</h1>
 
 A provider-agnostic API for evaluating feature flags and reading remote config, in TypeScript, the browser and Rust. Swap the backend (Statsig, Unleash, mock, your own) at startup without touching application code.
 
