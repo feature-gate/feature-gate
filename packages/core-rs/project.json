@@ -1,0 +1,19 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "core-rs",
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "options": { "command": "cargo build --all-features", "cwd": "packages/core-rs" },
+      "outputs": ["{projectRoot}/target"]
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": { "command": "cargo test --all-features", "cwd": "packages/core-rs" }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": { "command": "cargo clippy --all-features --tests -- -D warnings", "cwd": "packages/core-rs" }
+    }
+  }
+}
