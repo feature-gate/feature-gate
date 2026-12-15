@@ -1,0 +1,117 @@
+---
+sidebar_position: 7
+title: Unleash Provider
+sidebar_label: Unleash Provider
+---
+
+# Unleash Provider
+
+`unleashProvider` evaluates feature flags using the [Unleash](https://www.getunleash.io) proxy client SDK (`unleash-proxy-client`). It connects to an Unleash proxy (or frontend API) and keeps flags updated in the background at a configurable interval.
+
+## Overview
+
+Initialization starts the Unleash client and waits for the `ready` event, which means the first set of flags has been fetched from the server. After that, flags are evaluated locally from the cached data. The client refreshes the cache in the background on a timer.
+
+If initialization does not complete within 30 seconds, the provider rejects with a timeout error.
+
+The provider also supports reading variant payloads as typed config values through `getConfigSync` and `getConfig`.
+
+## Usage
+
+```tsx
+import { featureManagement, unleashProvider } from "@feature-gate/core-web";
+
+const provider = unleashProvider({
+  appName: "my-web-app",
+  clientKey: "proxy-client-key",
+  url: "https://unleash.example.com/api/frontend",
+  environment: "production",
+  refreshInterval: 30_000,
+});
+
+const fm = featureManagement(provider);
+await provider.initialize();
+
+// Check a feature flag
+const isNewNavEnabled = fm.isEnabledSync({
+  flag: "new-navigation",
+  fallback: false,
+});
+
+// Read a variant payload as a typed config
+const heroText = fm.getConfigSync<string>({
+  key: "homepage-hero-variant",
+  fallback: "Welcome!",
+});
+
+// Update the user context
+await fm.updateContext({
+  userId: "user-789",
+  sessionId: "sess-abc",
+  ip: "203.0.113.1",
+  properties: { region: "us-west" },
+});
+
+// Stop the background polling when done
+await fm.shutdown();
+```
+
+## Props / Configuration
+
+`unleashProvider(config)` requires a config object.
+
+| Prop | Type | Default | Required | Description |
+|---|---|---|---|---|
+| `url` | `string` | — | Yes | The URL of your Unleash frontend API or proxy. |
+| `clientKey` | `string` | — | Yes | The client-side API token for your Unleash project. |
+| `appName` | `string` | — | Yes | The name of your application. Used for metrics and context in Unleash. |
+| `environment` | `string` | `"development"` | No | The Unleash environment to use (for example, `"production"`). |
+| `refreshInterval` | `number` | `15000` | No | How often (in milliseconds) the client fetches fresh flags from the server. |
+
+## Context mapping
+
+When you call `updateContext`, the provider maps `FeatureContext` fields to Unleash context fields.
+
+| `FeatureContext` field | Unleash context field |
+|---|---|
+| `userId` | `userId` |
+| `sessionId` | `sessionId` |
+| `ip` | `remoteAddress` |
+| `properties` | `properties` (serialized as JSON string) |
+
+The `environment` field from `FeatureContext` is not forwarded to the Unleash context. Use the `environment` config option instead.
+
+## Config value types
+
+`getConfigSync` and `getConfig` read the variant payload of a flag. The provider converts the payload based on its declared type in Unleash.
+
+| Unleash payload type | TypeScript result |
+|---|---|
+| `json` | Parsed as `JSON.parse(value)` |
+| `string` | Returned as a `string` |
+| `csv` | Returned as a `string` |
+| `number` | Converted with `Number(value)` |
+
+If the variant is disabled or has no payload, the `fallback` value is returned.
+
+## Dependencies
+
+This provider depends on the `unleash-proxy-client` npm package. Install it before using this provider.
+
+```bash
+npm install unleash-proxy-client
+```
+
+## Notes
+
+:::warning
+`initialize()` waits for the `ready` event from the Unleash client. If the Unleash proxy is unreachable, initialization will fail after 30 seconds with a timeout error. Make sure to handle the rejected promise.
+:::
+
+:::tip
+Set `refreshInterval` to match how often your team updates flags. For flags that change rarely, a longer interval (for example, `60_000`) reduces unnecessary network traffic. For time-sensitive rollouts, use a shorter interval.
+:::
+
+:::info
+`shutdown()` calls `client.stop()`, which cancels the background polling timer. Always call this when your application is closing to avoid memory leaks in single-page applications that mount and unmount providers.
+:::

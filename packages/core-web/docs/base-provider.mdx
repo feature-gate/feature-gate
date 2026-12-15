@@ -1,0 +1,73 @@
+---
+sidebar_position: 3
+title: Base Provider
+sidebar_label: Base Provider
+---
+
+# Base Provider
+
+`baseProvider` is a skeleton that implements the `FeatureProvider` interface with no real logic. Every method throws a "not implemented" error except `initialize`, which simply sets `initialized` to `true`, and `shutdown`, which does nothing.
+
+Its purpose is to give you a safe starting point when you build a custom provider. You copy or spread `baseProvider` and override only the methods you need.
+
+## Overview
+
+`baseProvider` is an object literal, not a class. This makes it easy to compose with the spread operator (`...`). You override the methods you care about and keep the rest as-is — the "rest" will throw clearly if called by mistake, rather than failing silently.
+
+## Usage
+
+```tsx
+import { baseProvider } from "@feature-gate/core-web";
+import type { FeatureProvider } from "@feature-gate/core-web";
+
+const myProvider: FeatureProvider = {
+  ...baseProvider,
+
+  initialize: async () => {
+    // Your real initialization logic here.
+    await connectToMyFlagService();
+    (myProvider as any).initialized = true;
+  },
+
+  isEnabledSync: ({ flag, fallback = false }) => {
+    return myFlagService.check(flag) ?? fallback;
+  },
+};
+```
+
+## Props / Configuration
+
+`baseProvider` takes no configuration. It is a plain exported object.
+
+| Export | Type | Description |
+|---|---|---|
+| `baseProvider` | `FeatureProvider` | The base provider object. Spread it to build a custom provider. |
+
+## Behavior of each method
+
+| Method | Default behavior |
+|---|---|
+| `initialized` | Starts as `false`. Set to `true` after `initialize()` is called. |
+| `initialize()` | Sets `initialized` to `true`. Returns `Promise<void>`. |
+| `shutdown()` | Does nothing. Returns `Promise<void>`. |
+| `isEnabledSync()` | Throws `Error: "isEnabledSync" is not implemented`. |
+| `areEnabledSync()` | Throws `Error: "areEnabledSync" is not implemented`. |
+| `getConfigSync()` | Throws `Error: "getConfigSync" is not implemented`. |
+| `isEnabled()` | Throws `Error: "isEnabled" is not implemented`. |
+| `areEnabled()` | Throws `Error: "areEnabled" is not implemented`. |
+| `getConfig()` | Throws `Error: "getConfig" is not implemented`. |
+| `updateContext()` | Throws `Error: "updateContext" is not implemented`. |
+
+## Dependencies
+
+This provider has no dependencies.
+
+## Notes
+
+:::tip
+If your custom provider does not need `updateContext` (for example, it reads flags from a static file), you can override it with an empty async function rather than letting it throw.
+:::
+
+:::warning
+`baseProvider` is an object, not a class. The `initialized` property is set using a type cast. If you override `initialize`, remember to set `initialized = true` yourself, otherwise `featureManagement` will keep treating the provider as uninitialized.
+:::

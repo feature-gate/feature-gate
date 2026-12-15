@@ -1,0 +1,97 @@
+---
+sidebar_position: 4
+title: Browser Storage Provider
+sidebar_label: Browser Storage Provider
+---
+
+# Browser Storage Provider
+
+`browserStorageProvider` reads and writes feature flags and config values from `localStorage`. It is useful for local development overrides — a developer can change a flag's value directly in the browser's DevTools without modifying any code.
+
+When `localStorage` is not available (for example, in a server-side rendering environment), the provider falls back to an in-memory store so it never throws.
+
+## Overview
+
+On initialization, the provider writes the initial flags and configs to `localStorage` under a namespace key — but only if that key does not already exist. This means values set manually in the browser are never overwritten on page load. Flags and configs are stored as a single JSON object.
+
+## Usage
+
+```tsx
+import {
+  browserStorageProvider,
+  featureManagement,
+} from "@feature-gate/core-web";
+
+const provider = browserStorageProvider({
+  namespace: "my-app-flags",
+  flags: {
+    "dark-mode": false,
+    "new-checkout": true,
+  },
+  configs: {
+    "max-items": 10,
+  },
+});
+
+const fm = featureManagement(provider);
+await provider.initialize();
+
+const isDarkMode = fm.isEnabledSync({ flag: "dark-mode", fallback: false });
+const maxItems = fm.getConfigSync<number>({ key: "max-items", fallback: 5 });
+```
+
+### Overriding a flag in DevTools
+
+Open your browser console and run:
+
+```ts
+const store = JSON.parse(localStorage.getItem("my-app-flags"));
+store.flags["dark-mode"] = true;
+localStorage.setItem("my-app-flags", JSON.stringify(store));
+```
+
+Reload the page and the provider will read the updated value.
+
+## Props / Configuration
+
+`browserStorageProvider(config?)` accepts an optional config object.
+
+| Prop | Type | Default | Required | Description |
+|---|---|---|---|---|
+| `namespace` | `string` | `"feature-gate"` | No | The key used to store all flags and configs in `localStorage`. Change this to avoid conflicts with other libraries. |
+| `flags` | `Record<string, boolean>` | `{}` | No | Initial flag values to write to storage on first run. Only written if the key does not already exist in `localStorage`. |
+| `configs` | `Record<string, unknown>` | `{}` | No | Initial config values to write to storage on first run. Only written if the key does not already exist in `localStorage`. |
+
+## Storage format
+
+All flags and configs are stored as one JSON object:
+
+```json
+{
+  "flags": {
+    "dark-mode": false,
+    "new-checkout": true
+  },
+  "configs": {
+    "max-items": 10
+  }
+}
+```
+
+## Dependencies
+
+This provider has no dependencies on other providers. It uses the browser's built-in `localStorage` API.
+
+## Notes
+
+:::info
+`updateContext` is a no-op in this provider. Because flags are stored locally, there is no remote service to notify about context changes.
+:::
+
+:::tip
+Use a unique `namespace` per project to avoid one application's flags conflicting with another's when both run on the same origin (for example, `localhost`).
+:::
+
+:::warning
+`localStorage` is shared across all tabs in the same browser session. Changing a flag in one tab will affect all other tabs after they reload.
+:::
