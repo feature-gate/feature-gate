@@ -1,0 +1,24 @@
+name: Affected tests
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+jobs:
+  affected:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/krypton
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - run: npm ci
+      - run: npx nx affected -t test --base=origin/main --head=HEAD

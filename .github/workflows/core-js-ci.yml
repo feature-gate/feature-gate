@@ -1,10 +1,16 @@
-name: CI
+name: core-js CI
 
 on:
   pull_request:
+    paths:
+      - "packages/core-js/**"
+      - ".github/workflows/core-js-ci.yml"
   push:
     branches:
       - main
+    paths:
+      - "packages/core-js/**"
+      - ".github/workflows/core-js-ci.yml"
 
 jobs:
   test:
@@ -20,4 +26,6 @@ jobs:
 
       - run: npm ci
       - run: npm run check
+        working-directory: packages/core-js
       - run: npm test
+        working-directory: packages/core-js

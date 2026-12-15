@@ -1,10 +1,16 @@
-name: build-test
+name: core-web build-test
 
 on:
   pull_request:
+    paths:
+      - "packages/core-web/**"
+      - ".github/workflows/core-web-test.yml"
   push:
     branches:
       - main
+    paths:
+      - "packages/core-web/**"
+      - ".github/workflows/core-web-test.yml"
 
 jobs:
   test:
@@ -19,5 +25,7 @@ jobs:
         run: npm ci
       - name: Lint
         run: npm run lint
+        working-directory: packages/core-web
       - name: Test
         run: npm test
+        working-directory: packages/core-web

@@ -1,10 +1,16 @@
-name: build-test
+name: core-rs build-test
 
 on:
   pull_request:
+    paths:
+      - "packages/core-rs/**"
+      - ".github/workflows/core-rs-test.yml"
   push:
     branches:
       - main
+    paths:
+      - "packages/core-rs/**"
+      - ".github/workflows/core-rs-test.yml"
 
 jobs:
   ci:
@@ -15,7 +21,11 @@ jobs:
         with:
           components: clippy
       - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: packages/core-rs
       - name: Lint (clippy)
         run: cargo clippy --all-features --tests -- -D warnings
+        working-directory: packages/core-rs
       - name: Test
         run: cargo test --all-features
+        working-directory: packages/core-rs
