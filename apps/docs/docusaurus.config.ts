@@ -22,9 +22,9 @@ const config: Config = {
   favicon: 'img/favicon.ico',
 
   url: 'https://feature-gate.github.io',
-  baseUrl: '/docs/',
+  baseUrl: '/feature-gate/',
   organizationName: 'feature-gate',
-  projectName: 'docs',
+  projectName: 'feature-gate',
 
   deploymentBranch: 'gh-pages',
   trailingSlash: false,
@@ -45,7 +45,7 @@ const config: Config = {
         docs: {
           routeBasePath: '/',
           sidebarPath: './sidebars.ts',
-          editUrl: 'https://github.com/feature-gate/docs/tree/main/',
+          editUrl: 'https://github.com/feature-gate/feature-gate/tree/main/apps/docs/',
         },
         blog: {
           showReadingTime: true,
@@ -53,7 +53,7 @@ const config: Config = {
             type: ['rss', 'atom'],
             xslt: true,
           },
-          editUrl: 'https://github.com/feature-gate/docs/tree/main/',
+          editUrl: 'https://github.com/feature-gate/feature-gate/tree/main/apps/docs/',
           onInlineTags: 'warn',
           onInlineAuthors: 'warn',
           onUntruncatedBlogPosts: 'warn',
@@ -115,7 +115,7 @@ const config: Config = {
           items: [
             {
               label: 'Introduction',
-              to: '/docs/intro',
+              to: '/intro',
             },
           ],
         },
