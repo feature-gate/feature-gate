@@ -1,0 +1,40 @@
+@import "tailwindcss/theme" layer(theme);
+@import "tailwindcss/utilities" layer(utilities);
+@source "../";
+
+:root {
+  --ifm-color-primary: #FF4F00;
+  --ifm-color-primary-dark: #CC3E00;
+  --ifm-color-primary-darker: #B33000;
+  --ifm-color-primary-darkest: #992600;
+  --ifm-color-primary-light: #FF6A00;
+  --ifm-color-primary-lighter: #FF7F00;
+  --ifm-color-primary-lightest: #FF9900;
+  --ifm-code-font-size: 95%;
+  --docusaurus-highlighted-code-line-bg: rgba(255, 255, 255, 0.1);
+  --search-local-modal-width: 480px;
+  --search-local-highlight-color: #FF9900;
+}
+
+[data-theme='dark'] {
+  --ifm-color-primary: #FF4F00;
+  --ifm-color-primary-dark: #CC3E00;
+  --ifm-color-primary-darker: #B33000;
+  --ifm-color-primary-darkest: #992600;
+  --ifm-color-primary-light: #FF6A00;
+  --ifm-color-primary-lighter: #FF7F00;
+  --ifm-color-primary-lightest: #FF9900;
+  --docusaurus-highlighted-code-line-bg: rgba(255, 255, 255, 0.3);
+  --ifm-background-color: #0f172a;
+  background-color: #0c1221;
+  --ifm-navbar-background-color: #0f172a;
+  --ifm-footer-background-color: #0f172a;
+}
+
+html[data-theme='dark'] footer {
+  background-color: #050817;
+}
+
+html[data-theme='dark'] {
+  --search-local-highlight-color: #FF6A00;
+}
